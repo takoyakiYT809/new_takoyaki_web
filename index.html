@@ -144,6 +144,7 @@ nav a{font-size:17px}
 nav a{font-family:var(--px);font-size:17px}
 .win{border:4px solid var(--text)}
 @media(prefers-reduced-motion:reduce){.rays{animation:none}.rain img{display:none}}
+.del{display:none;font:inherit;font-size:13px;color:#fff;background:#a8203f;border:2px solid #fff;padding:0 8px;margin-left:8px;cursor:pointer}body.is-admin .del{display:inline-block}
 </style>
 </head>
 <body>
@@ -158,6 +159,8 @@ nav a{font-family:var(--px);font-size:17px}
       <a href="#quest">クエスト</a>
       <a class="gamebtn" href="game.html">🎮 ミニゲーム</a>
       <a href="zukan.html">図鑑</a>
+      <a href="charts.html">譜面配布</a>
+      <a href="tweets.html">つぶやき</a>
       <a href="#join">登録・SNS</a>
     </nav>
   </div>
@@ -184,9 +187,9 @@ nav a{font-family:var(--px);font-size:17px}
       <h2><small>PLAYER STATUS</small>プレイヤー情報</h2>
       <p class="sub">チャンネルの現在のステータスです。</p>
       <div class="status">
-        <div class="win stat"><span>チャンネル登録者</span><b>160+</b><span>人</span></div>
-        <div class="win stat"><span>総再生回数</span><b>19万+</b><span>回</span></div>
-        <div class="win stat"><span>拠点</span><b>京都府</b><span>在住</span></div>
+        <div class="win stat"><span>チャンネル登録者</span><b id="st-subs">160+</b><span>人</span></div>
+        <div class="win stat"><span>総再生回数</span><b id="st-views">19万+</b><span>回</span></div>
+        <div class="win stat"><span>拠点</span><b id="st-place">京都府</b><span>在住</span></div>
       </div>
       <div class="about">
         <div class="win">
@@ -230,8 +233,8 @@ nav a{font-family:var(--px);font-size:17px}
       <h2><small>QUEST</small>目標：登録者1000人</h2>
       <p class="sub">いまのクエストと、解除した実績です。</p>
       <div class="win">
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="160" aria-label="登録者1000人クエストの進捗"><i></i></div>
-        <div class="bar-meta"><span>160+</span><span>GOAL 1000</span></div>
+        <div class="bar" id="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="160" aria-label="登録者1000人クエストの進捗"><i id="pbar-i"></i></div>
+        <div class="bar-meta"><span id="pnow">160+</span><span id="pgoal">GOAL 1000</span></div>
       </div>
       <div class="ach">
         <div>
@@ -252,6 +255,7 @@ nav a{font-family:var(--px);font-size:17px}
             <li><span><time>7月18日</time>登録者100人突破</span></li>
           </ol>
         </div>
+        <div style="grid-column:1/-1"><h3>最新の実績</h3><ol id="ach-new"></ol></div>
       </div>
     </div>
   </section>
@@ -309,5 +313,14 @@ nav a{font-family:var(--px);font-size:17px}
 })();
 </script>
 
+<script type="module">
+import {db,doc,collection,onSnapshot,query,orderBy,delBtn} from "./tk.js";
+const $=i=>document.getElementById(i);
+onSnapshot(doc(db,"site","stats"),s=>{const d=s.data();if(!d)return;
+  if(d.subs)$("st-subs").textContent=d.subs;if(d.views)$("st-views").textContent=d.views;if(d.place)$("st-place").textContent=d.place;
+  if(d.pnow!=null&&d.pgoal){$("pbar-i").style.width=Math.min(100,d.pnow/d.pgoal*100)+"%";$("pbar").setAttribute("aria-valuenow",d.pnow);$("pbar").setAttribute("aria-valuemax",d.pgoal);$("pnow").textContent=d.pnow;$("pgoal").textContent="GOAL "+d.pgoal}},()=>{});
+onSnapshot(query(collection(db,"ach"),orderBy("createdAt")),s=>{const ol=$("ach-new");ol.innerHTML="";
+  s.forEach(d=>{const x=d.data(),li=document.createElement("li"),sp=document.createElement("span"),t=document.createElement("time");t.textContent=x.date||"";sp.append(t,x.text||"",delBtn(d.ref));li.appendChild(sp);ol.appendChild(li)})},()=>{});
+</script>
 </body>
 </html>

@@ -192,6 +192,23 @@ nav a{font-family:var(--px);font-size:17px}
 
 .rpad{display:grid;place-items:center;width:100%;min-height:240px;border:4px solid var(--text);box-shadow:6px 6px 0 #000;background:var(--panel);color:var(--text);font-family:var(--px);font-size:clamp(24px,5vw,40px);cursor:pointer;touch-action:manipulation}
 .rpad.wait{background:#a8203f}.rpad.go{background:#1ea84e;color:#000}
+
+input,textarea,select{font:inherit;font-size:17px;color:var(--text);background:#080a26;border:3px solid var(--line);padding:8px 12px;width:100%}
+textarea{min-height:96px;resize:vertical}
+label{display:block;margin:10px 0 4px;color:var(--muted);font-size:15px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}
+.mini.on{background:var(--cyan);color:#000}
+.adminonly{display:none}body.is-admin .adminonly{display:block}
+.tw{display:grid;grid-template-columns:52px 1fr;gap:14px;padding:16px;border:4px solid var(--text);background:var(--panel);margin-bottom:18px;box-shadow:6px 6px 0 #000}
+.tw .av{width:52px;height:52px;border:3px solid var(--text);display:grid;place-items:center;font-size:26px;background:var(--bg)}
+.tw .nm{color:var(--yellow)}.tw .tm{color:var(--muted);font-size:14px}
+.tw .tx{white-space:pre-wrap;word-break:break-word}.tw .pic{max-width:100%;border:3px solid var(--text);margin-top:10px;display:block}
+.cc{border:4px solid var(--dc,#fff);background:var(--panel);padding:18px;margin-bottom:18px;box-shadow:6px 6px 0 #000;display:grid;gap:4px}
+.cc .ct{font-size:24px;color:var(--yellow)}.cc .badge{display:inline-block;border:3px solid var(--dc);color:var(--dc);padding:0 12px;margin-right:10px}
+.cc .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.rk{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}.rk ol{margin:0;padding:0;list-style:none}.rk li{padding:6px 0;border-bottom:2px dashed var(--line)}.rk h3{margin:0 0 8px;color:var(--cyan);font-size:22px}
+@media(max-width:760px){.rk{grid-template-columns:1fr}}
+.del{display:none;font:inherit;font-size:13px;color:#fff;background:#a8203f;border:2px solid #fff;padding:0 8px;margin-left:8px;cursor:pointer}body.is-admin .del{display:inline-block}
 </style>
 </head>
 <body>
@@ -283,6 +300,16 @@ nav a{font-family:var(--px);font-size:17px}
       <div class="rank" id="rrank" aria-live="polite" style="margin-top:16px"></div>
     </section>
 
+    <section class="block" id="rank">
+      <h2><small>WORLD RANKING</small>世界ランキング</h2>
+      <p class="sub">遊んだあとにスコアを登録できます。上位20人が表示されます。</p>
+      <div class="win"><label for="rk-name">名前（16文字まで）</label><input id="rk-name" maxlength="16">
+        <button class="btn" id="rk-sub-tap" type="button" disabled>連打：先に遊んでね</button>
+        <button class="btn" id="rk-sub-react" type="button" disabled>反応速度：先に遊んでね</button>
+        <p id="rk-msg" style="color:var(--yellow);margin:10px 0 0"></p></div>
+      <div class="rk"><div><h3>連打チャレンジ</h3><ol id="rk-tap"></ol></div><div><h3>反応速度（速い順）</h3><ol id="rk-react"></ol></div></div>
+    </section>
+
   </div>
 </main>
 
@@ -370,7 +397,7 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
   }
   function finish(){
     running=false;tap.disabled=true;tap.textContent="TIME UP";
-    var up=n>best&&n>0;
+    var up=n>best&&n>0;window.TKLAST=window.TKLAST||{};window.TKLAST.tap=n;window.dispatchEvent(new Event("tk-score"));
     rank.textContent="ランク：「"+rankOf(n)+"」"+(up?"　ベスト更新！":"");
     if(up){best=n;bestEl.textContent=best;beep(880,.25,"triangle");burst(["#ffe14d","#ff4fa3","#38e8ff"],60)}
     else beep(330,.25,"triangle");
@@ -396,7 +423,7 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
     }else if(rs===1){
       clearTimeout(rto);rs=3;rpad.className="rpad";rmsg.textContent="フライング！もう一回押してね";beep(150,.3,"sawtooth");
     }else{
-      var ms=Math.round(performance.now()-rt),up=!rbest||ms<rbest;
+      var ms=Math.round(performance.now()-rt),up=!rbest||ms<rbest;window.TKLAST=window.TKLAST||{};window.TKLAST.react=ms;window.dispatchEvent(new Event("tk-score"));
       rs=3;rpad.className="rpad";rmsg.textContent=ms+" ms";
       rr.textContent="判定：「"+rrankOf(ms)+"」"+(up?"　ベスト更新！":"");
       if(up){rbest=ms;$("rbest").textContent=ms+"ms";burst(["#5dff8f","#ffe14d","#38e8ff"],50)}
@@ -408,7 +435,11 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
   var RC={N:"#cfd3ff",R:"#38e8ff",RR:"#b66bff",SR:"#ffe14d",SSR:"#ff4fa3",UR:"#fff7b0"};
   var STARS={N:1,R:2,RR:3,SR:4,SSR:5,UR:6};
   var WEIGHT={N:38,R:28,RR:18,SR:10,SSR:5,UR:1};
-  var pool=VIDEOS.filter(function(v){return v&&v.id&&RC[v.rarity]});
+  var pool=[];
+  function rebuild(){var m={};VIDEOS.forEach(function(v){m[v.id]=Object.assign({},v)});var X=window.TKV||{};
+    Object.keys(X).forEach(function(k){m[k]=Object.assign(m[k]||{id:k},X[k])});
+    pool=Object.keys(m).map(function(k){return m[k]}).filter(function(v){return v.id&&RC[v.rarity]});$("total").textContent=pool.length}
+  rebuild();window.addEventListener("tk-videos",rebuild);
   var got={},gotN=0,busy=false,skip=false;
   try{(JSON.parse(localStorage.getItem("tk_zukan")||"[]")||[]).forEach(function(i){got[i]=1;gotN++})}catch(e){}
   $("total").textContent=pool.length;$("coll").textContent=gotN;
@@ -555,6 +586,22 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
     b.addEventListener("click",function(){beep(520,.04);input(b.getAttribute("data-k"))});
   });
 })();
+</script>
+<script type="module">
+import {db,collection,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,delBtn} from "./tk.js";
+const $=i=>document.getElementById(i);
+onSnapshot(collection(db,"videos"),s=>{const m={};s.forEach(d=>{m[d.id]=d.data()});window.TKV=m;window.dispatchEvent(new Event("tk-videos"))},()=>{});
+$("rk-name").value=localStorage.getItem("tk_name")||"";
+const L={tap:["連打","回"],react:["反応速度","ms"]};
+function list(col,ord,el,unit){onSnapshot(query(collection(db,col),orderBy("score",ord),limit(20)),s=>{el.innerHTML="";let i=0;
+  s.forEach(d=>{i++;const x=d.data(),li=document.createElement("li"),b=document.createElement("b");b.textContent=x.name;li.append(i+". ",b," "+x.score+unit+" ",delBtn(d.ref));el.appendChild(li)});
+  if(!i)el.textContent="まだ記録がありません"},()=>{el.textContent="読み込めませんでした"})}
+list("rank_tap","desc",$("rk-tap"),"回");list("rank_react","asc",$("rk-react"),"ms");
+addEventListener("tk-score",()=>{for(const k in L){const v=(window.TKLAST||{})[k];if(v!=null){const b=$("rk-sub-"+k);b.disabled=false;b.textContent=L[k][0]+" "+v+L[k][1]+" を登録"}}});
+for(const k in L)$("rk-sub-"+k).onclick=async()=>{const nm=$("rk-name").value.trim().slice(0,16),v=window.TKLAST[k];
+  if(!nm){$("rk-msg").textContent="名前を入力してね";return}localStorage.setItem("tk_name",nm);
+  try{await addDoc(collection(db,"rank_"+k),{name:nm,score:v,createdAt:serverTimestamp()});$("rk-msg").textContent="登録しました！";window.TKLAST[k]=null;
+    const b=$("rk-sub-"+k);b.disabled=true;b.textContent=L[k][0]+"：もう一度遊ぶと登録できます"}catch(e){$("rk-msg").textContent="登録できませんでした（"+e.code+"）"}};
 </script>
 </body>
 </html>
