@@ -6,7 +6,7 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == "ここにあなたのGoogleメールアドレス";
+        && request.auth.token.email == "takoyaki,yoootube809@gmail.com";
     }
 
     match /admin/{d}   { allow read: if isAdmin(); }
