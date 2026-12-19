@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ★ここを、管理者になるGoogleアカウントのメールアドレスに書き換えてください
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "ここにあなたのGoogleメールアドレス";
+    }
+
+    match /admin/{d}   { allow read: if isAdmin(); }
+    match /site/{d}    { allow read: if true; allow write: if isAdmin(); }
+    match /ach/{d}     { allow read: if true; allow write: if isAdmin(); }
+    match /videos/{d}  { allow read: if true; allow write: if isAdmin(); }
+    match /charts/{d}  { allow read: if true; allow write: if isAdmin(); }
+
+    match /tweets/{d} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (request.resource.data.keys().hasOnly(["kind","name","text","createdAt"])
+            && request.resource.data.kind == "viewer"
+            && request.resource.data.name is string && request.resource.data.name.size() <= 20
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 140
+            && request.resource.data.createdAt == request.time);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /rank_tap/{d} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(["name","score","createdAt"])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 16
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1 && request.resource.data.score <= 200
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /rank_react/{d} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(["name","score","createdAt"])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 16
+        && request.resource.data.score is int
+        && request.resource.data.score >= 60 && request.resource.data.score <= 3000
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+  }
+}
