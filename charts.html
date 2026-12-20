@@ -264,7 +264,7 @@ onSnapshot(query(collection(db,"charts"),orderBy("createdAt","desc")),s=>{const 
     if(IMG[cs.name]){const im=new Image();im.src="data:image/png;base64,"+IMG[cs.name];im.alt="";l.appendChild(im)}
     l.append(cs.name+" ★"+cs.level+"　"+cs.combo+"コンボ　▶");cw.appendChild(l)});c.appendChild(cw)}
     const a=mk("acts");
-    if(/^(charts\/|https:\/\/)/.test(x.zip||"")){const l=document.createElement("a");l.className="btn pink";l.textContent="ダウンロード（.zip）";l.href=x.zip;l.setAttribute("download","");a.appendChild(l)}
+    if((x.dl!==undefined?x.dl:!Array.isArray(x.courses))&&/^(charts\/|https:\/\/)/.test(x.zip||"")){const l=document.createElement("a");l.className="btn pink";l.textContent="ダウンロード（.zip）";l.href=x.zip;l.setAttribute("download","");a.appendChild(l)}else if(Array.isArray(x.courses)){const n=mk("","※この譜面はサイト内で遊ぶ専用です（配布していません）");n.style.color="var(--muted)";a.appendChild(n)}
     if(/^https:\/\//.test(x.video||"")){const l=document.createElement("a");l.className="btn";l.textContent="動画を見る";l.href=x.video;l.target="_blank";l.rel="noopener";a.appendChild(l)}
     c.appendChild(a);box.appendChild(c)})},e=>{document.getElementById("cl").textContent="読み込めませんでした（"+e.code+"）"});
 </script><script src="bg.js" defer></script><script>

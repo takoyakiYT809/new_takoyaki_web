@@ -138,6 +138,7 @@ const TABS=[
    const fi=h("input");fi.type="file";fi.accept=".zip";const lf=h("label","f");lf.append(h("span",null,"① zipファイルを選ぶ（解析用）"),fi);pane.appendChild(lf);
    const info=h("p","d");info.style.margin="8px 0";pane.appendChild(info);
    pane.appendChild(grid(field("曲名","a-ctitle"),field("作曲者など","a-ccomp"),field("② zipの場所（GitHub上）","a-czip",{ph:"charts/song1.zip"}),field("動画のURL（任意）","a-cvid")));
+   const dlw=h("label","f"),dl=h("input");dl.type="checkbox";dl.style.cssText="width:auto;margin-right:8px";dlw.append(dl,"ダウンロード配布もする（チェックなし＝サイト内のゲームで遊ぶ専用）");dlw.style.cssText="margin-top:14px;font-size:14px;color:#e2e8f0";pane.appendChild(dlw);
    const cw=h("div");cw.style.marginTop="14px";pane.appendChild(cw);let meta=null,rows=[];const DN=["かんたん","ふつう","むずかしい","おに","裏おに"];
    fi.onchange=async()=>{const f=fi.files[0];if(!f)return;info.textContent="解析中…";cw.innerHTML="";rows=[];
      try{const T=await import("./tja.js"),r=await T.openZip(await f.arrayBuffer());meta=r.meta;
@@ -153,11 +154,11 @@ const TABS=[
      if(v&&!/^https:\/\//.test(v))throw new Error("動画のURLはhttps://で始めてください");
      const cs=rows.filter(r=>r.on.checked).map(r=>({ci:r.c.ci,name:r.sel.value,level:Number(r.lv.value)||0,combo:r.c.total}));if(!cs.length)throw new Error("難易度を1つ以上選んでください");
      const top=cs.map(c=>c.name).sort((a,b)=>DN.indexOf(b)-DN.indexOf(a))[0];
-     await addDoc(collection(db,"charts"),{title:val("a-ctitle"),composer:val("a-ccomp"),bpm:Math.round(meta.bpm),difficulty:top,courses:cs,combo:Math.max(...cs.map(c=>c.combo)),zip:z,video:v,createdAt:serverTimestamp()});
+     await addDoc(collection(db,"charts"),{title:val("a-ctitle"),composer:val("a-ccomp"),bpm:Math.round(meta.bpm),difficulty:top,courses:cs,combo:Math.max(...cs.map(c=>c.combo)),zip:z,video:v,dl:dl.checked,createdAt:serverTimestamp()});
      for(const i of ["a-ctitle","a-ccomp","a-czip","a-cvid"])P.querySelector("#"+i).value="";cw.innerHTML="";fi.value="";meta=null;rows=[];info.textContent=""},"追加しました")));
    pane.append(h("hr"),h("h4",null,"登録済みの譜面"));const box=h("div");pane.appendChild(box);
    sub(query(collection(db,"charts"),orderBy("createdAt","desc")),s=>{box.innerHTML="";if(s.empty)box.appendChild(h("p","em","まだありません"));
-     s.forEach(d=>{const x=d.data();box.appendChild(item(null,x.title+"　"+(x.courses?x.courses.map(c=>c.name+"★"+c.level).join(" / "):"["+(x.difficulty||"")+"]")+"　"+(x.zip||""),["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
+     s.forEach(d=>{const x=d.data();box.appendChild(item(null,x.title+"　"+(x.courses?x.courses.map(c=>c.name+"★"+c.level).join(" / "):"["+(x.difficulty||"")+"]")+"　"+(x.zip||"")+"　"+((x.dl!==undefined?x.dl:!x.courses)?"[配布中]":"[遊ぶ専用]"),["配布："+((x.dl!==undefined?x.dl:!x.courses)?"ON→OFFにする":"OFF→ONにする"),()=>run(()=>setDoc(d.ref,{dl:!(x.dl!==undefined?x.dl:!x.courses)},{merge:true}),"変更しました")],["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
  ["mod","🧹 つぶやき・ランキング",pane=>{
    pane.append(h("h3",null,"つぶやき・ランキングの管理"),h("p","d","管理者としてログインしている間、各ページの項目の横に「🗑 削除」ボタンが出ます。"));
    const l=h("div");l.innerHTML='<p>・つぶやきの投稿と削除：<a href="tweets.html">つぶやきページ</a>（「たこやきのつぶやき」の投稿欄もここに出ます）</p><p>・ランキングの削除：<a href="game.html#rank">ミニゲームページ</a>の世界ランキング</p>';pane.appendChild(l)}]
