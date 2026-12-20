@@ -7,6 +7,14 @@ export {collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,l
 export const when=t=>{try{return t.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
 export const delBtn=ref=>{const b=document.createElement("button");b.className="del";b.type="button";b.textContent="🗑 削除";b.onclick=()=>{if(confirm("削除しますか？"))deleteDoc(ref).catch(e=>alert("削除できませんでした："+e.code))};return b};
 
+const RAW={
+UR:"kGJw6jQiuB4",
+SSR:"ouoRGaJU5Vo BJhXiNqCxHw.",
+SR:"dVB0SlPC6kY FJv2_JnfmRg 7cmFilrk3Z0. wzh6H6ZseFg. lHU2wR0uyn8.",
+RR:"_0eOHa_ZZpw 7VMlNZaIalo kMaKzxq5gq0 LrooWuPm4zs QdMrWBp9TBI. L4tw6hEuGGA. -jDBdKkKJsM. 5KY9fGC9kXk. 3DX-U3A1WPI. 3J72BRljbH4. L2zxGR0buAw. LsX_SXdmFww. 7cdYXgb8oQQ. F8b6xBVHLYA. nm7t1jksftk.",
+R:"WDB82p4SfoQ nk7dB3UAqTY g2OildPqAoA C4PNrp7fuD4. ITfB3QWOQdA. CRPVOx7zd3g. hiUP2f7xtAU. aOwRgpprMlw. S7WcfvwsUyg. sgFuN0gWm_U. hZzAMh2Q88k. Dd5yh5jrrUc. CBMziea7ggk. WFitcIIaKdg. KfrrD_Ox6oU. 26iUE9CxjCg. udqeqLOJY7U. 7PxZ7tBeeJI. CxmmnOAkbPA. d-w9nI4iapc. evdMxDwGoc8. WxEkXsqX0y0.",
+N:"8_19ASlvzCQ HZg3q3qx888 OC2Rbrw1IvA QTVaZeEAc6k pZ-649n7h7g. XGV-qDMJoS4. ADlF_KwKbZE. l3u6VqdTLlQ. Y4lD49oqxLY. Vo5nYdKA_I4. nQUKfMlzrCM. dpVsXES2vc4. vzR1-vWvajc. nA_cTK5IKRo. w1FfADM3HFE. Kx47lIfv1Z0. koohWtWTkLQ. PR5rOOAKPvc. 307BGOpzVIA. 4SZE3jrcjzI. 8-dVzg2ymaY. kvuFpeMKYEs. jNBNdwBOEzM."
+};
 const st=document.createElement("style");
 st.textContent=`.del{display:none;font:inherit;font-size:13px;color:#fff;background:#a8203f;border:2px solid #fff;padding:0 8px;margin-left:8px;cursor:pointer}body.is-admin .del{display:inline-block}
 .tkb{position:fixed;left:8px;bottom:8px;z-index:90;width:30px;height:30px;border:0;border-radius:50%;background:#000;color:#fff;opacity:.18;cursor:pointer;font-size:16px}.tkb:hover{opacity:.8}
@@ -71,38 +79,60 @@ const TABS=[
      P.querySelector("#a-pnow").value=d.pnow??"";P.querySelector("#a-pgoal").value=d.pgoal??"";upd()}).catch(()=>{});
    P.querySelector("#a-pnow").oninput=P.querySelector("#a-pgoal").oninput=upd}],
  ["ach","🏆 実績",pane=>{
-   pane.append(h("h3",null,"実績"),h("p","d","トップページの「最新の実績」に追加されます。"));
-   pane.appendChild(grid(field("日付（例：12月20日）","a-adate"),field("内容","a-atext")));
+   pane.append(h("h3",null,"実績"),h("p","d","トップページの実績に表示されます。元からある実績も、ここに取り込むと編集・削除できます。"));
+   pane.appendChild(grid(field("表示する場所","a-agrp",{sel:[["latest","最新の実績"],["old","旧チャンネルの実績"],["new","新チャンネルの実績"]]}),field("日付（例：12月20日）","a-adate"),field("内容","a-atext")));
    pane.appendChild(bigBtn("追加する",()=>run(async()=>{if(!val("a-atext"))throw new Error("内容を入力してください");
-     await addDoc(collection(db,"ach"),{date:val("a-adate"),text:val("a-atext"),createdAt:serverTimestamp()});P.querySelector("#a-adate").value=P.querySelector("#a-atext").value="";},"追加しました")));
+     await addDoc(collection(db,"ach"),{group:val("a-agrp"),date:val("a-adate"),text:val("a-atext"),ord:Date.now(),createdAt:serverTimestamp()});P.querySelector("#a-adate").value=P.querySelector("#a-atext").value="";},"追加しました")));
    pane.append(h("hr"),h("h4",null,"登録済みの実績"));const box=h("div");pane.appendChild(box);
-   sub(query(collection(db,"ach"),orderBy("createdAt","desc")),s=>{box.innerHTML="";if(s.empty)box.appendChild(h("p","em","まだありません"));
-     s.forEach(d=>{const x=d.data();box.appendChild(item(null,(x.date?x.date+"　":"")+x.text,["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
+   const SEED={old:[["1月4日","活動開始＆ロブロックス実況開始"],["1月8日","登録者50人突破"],["1月9日","登録者100人突破＆初の1万再生（ショート動画）"],["1月22日","登録者200人突破"],["1月25日","登録者300人突破"]],new:[["2月4日","旧チャンネルから完全移行、新チャンネル活動開始"],["2月19日","登録者50人突破"],["7月18日","登録者100人突破"]]};
+   const GN={old:"旧チャンネル",new:"新チャンネル",latest:"最新"};let seeded=false;
+   sub(collection(db,"ach"),s=>{box.innerHTML="";seeded=s.docs.some(d=>d.data().seed);
+     const L=s.docs.map(d=>({d,x:d.data()})).sort((a,b)=>["old","new","latest"].indexOf(a.x.group||"latest")-["old","new","latest"].indexOf(b.x.group||"latest")||(a.x.ord??1e15)-(b.x.ord??1e15));
+     if(!L.length)box.appendChild(h("p","em","まだありません"));
+     L.forEach(({d,x})=>box.appendChild(item(null,"["+GN[x.group||"latest"]+"]　"+(x.date?x.date+"　":"")+x.text,
+       ["編集",()=>{const t=prompt("日付",x.date||"");if(t===null)return;const u=prompt("内容",x.text||"");if(u===null||!u.trim())return;run(()=>setDoc(d.ref,{date:t.trim(),text:u.trim()},{merge:true}),"変更しました")}],
+       ["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"])))});
+   const sd=bigBtn("元からある実績（旧・新チャンネル）を取り込む",()=>{if(seeded){toast("すでに取り込み済みです");return}
+     run(async()=>{let n=0;for(const g of ["old","new"])for(const [a,b] of SEED[g])await addDoc(collection(db,"ach"),{group:g,date:a,text:b,ord:++n,seed:true,createdAt:serverTimestamp()})},"取り込みました")},"s");
+   pane.insertBefore(sd,pane.querySelector("hr"));
+   const nt=h("p","d","↑ 最初に1回だけ押すと、元からある8件の実績を編集できるようになります。");nt.style.marginTop="6px";pane.insertBefore(nt,pane.querySelector("hr"))}],
  ["latest","🎬 最新動画",pane=>{
-   pane.append(h("h3",null,"最新動画"),h("p","d","トップページの「最新動画」に新しい順で最大6本表示されます。追加・タイトル変更・削除ができます。"));
-   pane.appendChild(grid(field("動画のURL","a-lurl",{ph:"https://youtu.be/…"}),field("タイトル（任意）","a-ltitle")));
+   pane.append(h("h3",null,"最新動画"),h("p","d","トップページの「最新動画」に新しい順で最大6本表示されます。"));
+   pane.appendChild(grid(field("動画のURL","a-lurl",{ph:"https://youtu.be/…"}),field("タイトル（任意）","a-ltitle"),field("再生回数（任意）","a-lviews",{type:"number"})));
    pane.appendChild(bigBtn("追加する",()=>run(async()=>{const u=val("a-lurl"),id=vid(u);if(!id)throw new Error("動画IDを読み取れません");
-     await addDoc(collection(db,"latest"),{id,short:/shorts\//.test(u),title:val("a-ltitle"),createdAt:serverTimestamp()});P.querySelector("#a-lurl").value=P.querySelector("#a-ltitle").value="";},"追加しました")));
+     const d={id,short:/shorts\//.test(u),title:val("a-ltitle"),createdAt:serverTimestamp()};if(val("a-lviews")!=="")d.views=Number(val("a-lviews"));
+     await addDoc(collection(db,"latest"),d);P.querySelector("#a-lurl").value=P.querySelector("#a-ltitle").value=P.querySelector("#a-lviews").value="";},"追加しました")));
    pane.append(h("hr"),h("h4",null,"登録済みの最新動画"));const box=h("div");pane.appendChild(box);
    sub(query(collection(db,"latest"),orderBy("createdAt","desc")),s=>{box.innerHTML="";if(s.empty)box.appendChild(h("p","em","まだありません"));
-     s.forEach(d=>{const x=d.data();box.appendChild(item(thumb(x.id),x.title||(x.short?"ショート動画":"動画"),
-       ["タイトル変更",()=>{const t=prompt("新しいタイトル",x.title||"");if(t!==null)run(()=>setDoc(d.ref,{title:t.trim()},{merge:true}),"変更しました")}],
+     s.forEach(d=>{const x=d.data();box.appendChild(item(thumb(x.id),(x.title||(x.short?"ショート動画":"動画"))+(x.views!=null?"　"+Number(x.views).toLocaleString("ja-JP")+"回":""),
+       ["タイトル",()=>{const t=prompt("新しいタイトル",x.title||"");if(t!==null)run(()=>setDoc(d.ref,{title:t.trim()},{merge:true}),"変更しました")}],
+       ["再生回数",()=>{const v=prompt("再生回数",x.views??"");if(v!==null&&v!==""&&!isNaN(v))run(()=>setDoc(d.ref,{views:Number(v)},{merge:true}),"変更しました")}],
        ["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
  ["videos","🎰 ガチャ動画",pane=>{
-   pane.append(h("h3",null,"ガチャ動画"),h("p","d","動画を追加したり、タイトル・再生回数・レア度を更新します。すでにある動画も、同じURLで入力すると上書きできます。"));
-   pane.appendChild(field("動画のURLまたはID","a-vurl"));const pv=h("div","em");pv.style.margin="6px 0 12px";pane.appendChild(pv);
-   pane.appendChild(grid(field("レア度","a-vrar",{sel:[["","変更しない"],"N","R","RR","SR","SSR","UR"]}),field("再生回数（空欄ならそのまま）","a-vviews",{type:"number"})));
-   pane.appendChild(h("div")).style.height="12px";pane.appendChild(field("タイトル（空欄ならそのまま）","a-vtitle"));
-   P.querySelector("#a-vurl").oninput=()=>{const id=vid(val("a-vurl"));pv.textContent=id?"動画ID："+id+(/shorts\//.test(val("a-vurl"))?"（ショート）":""):"URLかIDを入力してください"};
-   pane.appendChild(bigBtn("保存する",()=>run(async()=>{const u=val("a-vurl"),id=vid(u);if(!id)throw new Error("動画IDを読み取れません");const d={};
-     if(val("a-vrar"))d.rarity=val("a-vrar");if(/shorts\//.test(u))d.short=true;else if(/youtu\.be\/|v=/.test(u))d.short=false;
-     if(val("a-vtitle"))d.title=val("a-vtitle");if(val("a-vviews")!=="")d.views=Number(val("a-vviews"));
-     await setDoc(doc(db,"videos",id),d,{merge:true})})));
-   pane.append(h("hr"),h("h4",null,"管理画面で登録・更新した動画"));const box=h("div");pane.appendChild(box);
-   sub(collection(db,"videos"),s=>{box.innerHTML="";if(s.empty)box.appendChild(h("p","em","まだありません"));
-     s.forEach(d=>{const x=d.data();box.appendChild(item(thumb(d.id),[x.rarity||"-",x.title||(x.short?"ショート動画":"動画"),x.views!=null?x.views.toLocaleString("ja-JP")+"回":""].join("　"),
-       ["再生回数",()=>{const v=prompt("再生回数",x.views??"");if(v!==null&&v!==""&&!isNaN(v))run(()=>setDoc(d.ref,{views:Number(v)},{merge:true}),"変更しました")}],
-       ["削除",()=>{if(confirm("この上書き設定を削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
+   pane.append(h("h3",null,"ガチャ動画の一覧"),h("p","d","レア度・タイトル・再生回数を直接変えて、行ごとに「保存」を押します。新しい動画は一番下から追加できます。"));
+   pane.appendChild(grid(field("レア度で絞り込み","f-rar",{sel:[["","すべて"],"UR","SSR","SR","RR","R","N"]}),field("検索（ID・タイトル）","f-q")));
+   const box=h("div");box.style.marginTop="12px";pane.appendChild(box);
+   const base={};Object.keys(RAW).forEach(r=>RAW[r].split(" ").forEach(x=>{const s=x.slice(-1)===".",id=s?x.slice(0,-1):x;base[id]={id,short:s,rarity:r}}));
+   let data=Object.assign({},base);const ORD=["UR","SSR","SR","RR","R","N"];
+   function render(){box.innerHTML="";const fr=val("f-rar"),q=val("f-q").toLowerCase();
+     Object.values(data).filter(v=>(!fr||v.rarity===fr)&&(!q||(v.id+(v.title||"")).toLowerCase().includes(q))).sort((a,b)=>ORD.indexOf(a.rarity)-ORD.indexOf(b.rarity)).forEach(v=>{
+       const r=h("div","it");r.style.flexWrap="wrap";const im=h("img");im.src=thumb(v.id);im.alt="";
+       const rs=h("select");ORD.forEach(o=>{const op=h("option",null,o);op.value=o;rs.appendChild(op)});rs.value=v.rarity||"N";rs.style.width="84px";
+       const ti=h("input");ti.placeholder=v.short?"ショート動画":"動画のタイトル";ti.value=v.title||"";ti.style.cssText="flex:1;min-width:140px";
+       const vi=h("input");vi.type="number";vi.placeholder="再生回数";vi.value=v.views??"";vi.style.width="120px";
+       const sv=h("button",null,"保存");sv.type="button";sv.onclick=()=>run(()=>setDoc(doc(db,"videos",v.id),{rarity:rs.value,title:ti.value.trim(),views:vi.value===""?null:Number(vi.value),short:!!v.short},{merge:true}));
+       r.append(im,rs,ti,vi,sv);
+       if(!base[v.id]){const rm=h("button","rm","削除");rm.type="button";rm.onclick=()=>{if(confirm("この動画をガチャから外しますか？"))run(()=>deleteDoc(doc(db,"videos",v.id)),"削除しました")};r.appendChild(rm)}
+       box.appendChild(r)})}
+   P.querySelector("#f-rar").onchange=render;P.querySelector("#f-q").oninput=render;
+   sub(collection(db,"videos"),s=>{data=Object.assign({},base);s.forEach(d=>{data[d.id]=Object.assign({id:d.id},data[d.id]||{},d.data())});render()});
+   pane.append(h("hr"),h("h4",null,"動画を追加"));
+   pane.appendChild(field("動画のURLまたはID","a-vurl"));
+   pane.appendChild(grid(field("レア度","a-vrar",{sel:["N","R","RR","SR","SSR","UR"]}),field("再生回数（任意）","a-vviews",{type:"number"})));
+   const sp=h("div");sp.style.height="12px";pane.appendChild(sp);pane.appendChild(field("タイトル（任意）","a-vtitle"));
+   pane.appendChild(bigBtn("追加する",()=>run(async()=>{const u=val("a-vurl"),id=vid(u);if(!id)throw new Error("動画IDを読み取れません");
+     const d={rarity:val("a-vrar"),short:/shorts\//.test(u)};if(val("a-vtitle"))d.title=val("a-vtitle");if(val("a-vviews")!=="")d.views=Number(val("a-vviews"));
+     await setDoc(doc(db,"videos",id),d,{merge:true});P.querySelector("#a-vurl").value=P.querySelector("#a-vtitle").value=P.querySelector("#a-vviews").value=""},"追加しました")))}],
  ["charts","🥁 創作譜面",pane=>{
    pane.append(h("h3",null,"創作譜面"),h("p","d","譜面配布ページに追加されます。zipはGitHubの charts フォルダに置いてください。"));
    pane.appendChild(grid(field("曲名","a-ctitle"),field("作曲者","a-ccomp"),field("難易度","a-cdiff",{sel:["かんたん","ふつう","むずかしい","おに","裏おに"]}),field("コンボ数","a-ccombo",{type:"number"}),field("zipの場所（例：charts/song1.zip）","a-czip"),field("動画のURL（任意）","a-cvid")));
