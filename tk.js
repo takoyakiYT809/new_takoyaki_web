@@ -1,9 +1,12 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,where,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const app=initializeApp({apiKey:"AIzaSyBGlEbPivEXWpzQQ2709AVGG25UK2YuYB4",authDomain:"new-takoyaki-web.firebaseapp.com",projectId:"new-takoyaki-web",storageBucket:"new-takoyaki-web.firebasestorage.app",messagingSenderId:"277662215797",appId:"1:277662215797:web:5362886cfbbc115759923c",measurementId:"G-3Y8XZ915P5"});
 export const db=getFirestore(app),auth=getAuth(app);
-export {collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp};
+export {collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,where,Timestamp};
+export function topScores(colRef,o,cb){o=o||{};const n=o.n||20,asc=!!o.asc;
+  const q=o.weekly?query(colRef,where("createdAt",">=",Timestamp.fromMillis(Date.now()-7*864e5)),orderBy("createdAt","desc"),limit(300)):query(colRef,orderBy("score",asc?"asc":"desc"),limit(n));
+  return onSnapshot(q,s=>{const L=s.docs.map(d=>({d,x:d.data()}));if(o.weekly)L.sort((a,b)=>asc?a.x.score-b.x.score:b.x.score-a.x.score);cb(L.slice(0,n))},()=>cb(null))}
 export const when=t=>{try{return t.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
 export const delBtn=ref=>{const b=document.createElement("button");b.className="del";b.type="button";b.textContent="🗑 削除";b.onclick=()=>{if(confirm("削除しますか？"))deleteDoc(ref).catch(e=>alert("削除できませんでした："+e.code))};return b};
 
@@ -143,7 +146,7 @@ const TABS=[
    fi.onchange=async()=>{const f=fi.files[0];if(!f)return;info.textContent="解析中…";cw.innerHTML="";rows=[];
      try{const T=await import("./tja.js"),r=await T.openZip(await f.arrayBuffer());meta=r.meta;
        P.querySelector("#a-ctitle").value=meta.title;P.querySelector("#a-ccomp").value=meta.subtitle;P.querySelector("#a-czip").value="charts/"+f.name;
-       info.textContent="解析できました。音源："+(r.audioName||"見つかりません！")+"　BPM "+Math.round(meta.bpm)+"　譜面 "+meta.courses.length+" 個";
+       info.textContent="解析できました。音源："+(r.audioName||"見つかりません！")+"　BPM "+Math.round(meta.mainBpm||meta.bpm)+"　譜面 "+meta.courses.length+" 個";
        cw.appendChild(h("h4",null,"難易度・星の数（変更できます）"));
        meta.courses.forEach(c=>{const row=h("div","it"),on=h("input"),sel=h("select"),lv=h("input");on.type="checkbox";on.checked=true;on.style.width="auto";
          DN.forEach(n=>{const o=h("option",null,n);o.value=n;sel.appendChild(o)});sel.value=c.name;sel.style.width="130px";lv.type="number";lv.value=c.level;lv.style.width="70px";
@@ -154,7 +157,7 @@ const TABS=[
      if(v&&!/^https:\/\//.test(v))throw new Error("動画のURLはhttps://で始めてください");
      const cs=rows.filter(r=>r.on.checked).map(r=>({ci:r.c.ci,name:r.sel.value,level:Number(r.lv.value)||0,combo:r.c.total}));if(!cs.length)throw new Error("難易度を1つ以上選んでください");
      const top=cs.map(c=>c.name).sort((a,b)=>DN.indexOf(b)-DN.indexOf(a))[0];
-     await addDoc(collection(db,"charts"),{title:val("a-ctitle"),composer:val("a-ccomp"),bpm:Math.round(meta.bpm),difficulty:top,courses:cs,combo:Math.max(...cs.map(c=>c.combo)),zip:z,video:v,dl:dl.checked,createdAt:serverTimestamp()});
+     await addDoc(collection(db,"charts"),{title:val("a-ctitle"),composer:val("a-ccomp"),bpm:Math.round(meta.mainBpm||meta.bpm),difficulty:top,courses:cs,combo:Math.max(...cs.map(c=>c.combo)),zip:z,video:v,dl:dl.checked,createdAt:serverTimestamp()});
      for(const i of ["a-ctitle","a-ccomp","a-czip","a-cvid"])P.querySelector("#"+i).value="";cw.innerHTML="";fi.value="";meta=null;rows=[];info.textContent=""},"追加しました")));
    pane.append(h("hr"),h("h4",null,"登録済みの譜面"));const box=h("div");pane.appendChild(box);
    sub(query(collection(db,"charts"),orderBy("createdAt","desc")),s=>{box.innerHTML="";if(s.empty)box.appendChild(h("p","em","まだありません"));

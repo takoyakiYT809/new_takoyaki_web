@@ -23,43 +23,43 @@ export function parseTJA(src){
   const out={title:G.TITLEJA||G.TITLE||"(無題)",subtitle:(G.SUBTITLEJA||G.SUBTITLE||"").replace(/^--/,""),bpm:bpm0,wave:G.WAVE||"",
     offset:parseFloat(G.OFFSET)||0,demostart:parseFloat(G.DEMOSTART)||0,songvol:G.SONGVOL!=null?parseFloat(G.SONGVOL):100,courses:[]};
   blocks.forEach((b,ci)=>{const c=build(b,ci,bpm0);if(c)out.courses.push(c)});
+  out.mainBpm=out.courses.length?out.courses.slice().sort((a,b)=>b.total-a.total)[0].mainBpm:bpm0;
   return out;
 }
 
 function build(c,ci,bpm0){
   const P=c.props,key=courseKey(P.COURSE===undefined?"3":P.COURSE);if(!key)return null;
   let bpm=bpm0,scroll=1,mn=4,md=4,t=0,barOn=true,gs=null,pendM=null,branch=null,inB=false,tok=[],open=null,bi=0;
-  const segs=[{t:0,X:0,rate:bpm/60}],notes=[],bars=[],gogo=[];
+  const notes=[],bars=[],gogo=[],dur={};
   const bal=(P.BALLOON||"").split(",").map(n=>parseInt(n)).filter(n=>n>0);
-  const curX=()=>{const s=segs[segs.length-1];return s.X+(t-s.t)*s.rate};
-  const rate=()=>segs.push({t,X:curX(),rate:bpm*scroll/60});
+  const vel=()=>Math.max(.01,bpm*scroll/60),adv=d=>{t+=d;dur[bpm]=(dur[bpm]||0)+d};
   function exec(cmd,arg){
     switch(cmd){
-      case"BPMCHANGE":bpm=parseFloat(arg)||bpm;rate();break;
-      case"SCROLL":scroll=parseFloat(arg);if(isNaN(scroll))scroll=1;rate();break;
+      case"BPMCHANGE":bpm=parseFloat(arg)||bpm;break;
+      case"SCROLL":scroll=parseFloat(arg);if(isNaN(scroll))scroll=1;break;
       case"GOGOSTART":gs=t;break;
       case"GOGOEND":if(gs!=null){gogo.push([gs,t]);gs=null}break;
-      case"DELAY":{const d=parseFloat(arg)||0,X=curX();segs.push({t,X,rate:0});t+=d;segs.push({t,X,rate:bpm*scroll/60});break}
+      case"DELAY":{t+=parseFloat(arg)||0;break}
       case"BARLINEOFF":barOn=false;break;
       case"BARLINEON":barOn=true;break;
     }
   }
   function place(ch){
-    const X=curX();
-    if(ch==="1"||ch==="A")notes.push({t,X,k:"don"});
-    else if(ch==="2"||ch==="B")notes.push({t,X,k:"ka"});
-    else if(ch==="3")notes.push({t,X,k:"don",big:true});
-    else if(ch==="4")notes.push({t,X,k:"ka",big:true});
-    else if(ch==="5"||ch==="6"){open={t,X,k:"roll",big:ch==="6"};notes.push(open)}
-    else if(ch==="7"||ch==="9"){open={t,X,k:"balloon",need:bal[bi++]||5};notes.push(open)}
-    else if(ch==="8"&&open){open.end=t;open.endX=X;open=null}
+    const v=vel();
+    if(ch==="1"||ch==="A")notes.push({t,v,k:"don"});
+    else if(ch==="2"||ch==="B")notes.push({t,v,k:"ka"});
+    else if(ch==="3")notes.push({t,v,k:"don",big:true});
+    else if(ch==="4")notes.push({t,v,k:"ka",big:true});
+    else if(ch==="5"||ch==="6"){open={t,v,k:"roll",big:ch==="6"};notes.push(open)}
+    else if(ch==="7"||ch==="9"){if(ch==="9"&&open&&open.kus){open.end=t;open=null;return}open={t,v,k:"balloon",need:bal[bi++]||5,kus:ch==="9"};notes.push(open)}
+    else if(ch==="8"&&open){open.end=t;open=null}
   }
   function meas(){
     while(tok.length&&tok[0].cmd){const x=tok.shift();exec(x.cmd,x.arg)}
     const chars=tok.filter(x=>x.c!=null).length,beats=4*mn/md;
-    if(barOn)bars.push({t,X:curX()});
-    if(!chars){tok.forEach(x=>x.cmd&&exec(x.cmd,x.arg));t+=beats*60/bpm}
-    else{const per=beats/chars;for(const x of tok){if(x.cmd){exec(x.cmd,x.arg);continue}place(x.c);t+=per*60/bpm}}
+    if(barOn)bars.push({t,v:vel()});
+    if(!chars){tok.forEach(x=>x.cmd&&exec(x.cmd,x.arg));adv(beats*60/bpm)}
+    else{const per=beats/chars;for(const x of tok){if(x.cmd){exec(x.cmd,x.arg);continue}place(x.c);adv(per*60/bpm)}}
     tok=[];if(pendM){mn=pendM[0];md=pendM[1];pendM=null}
   }
   for(const ln of c.lines){
@@ -76,11 +76,11 @@ function build(c,ci,bpm0){
     for(const ch of ln){if(ch===",")meas();else if(/\S/.test(ch))tok.push({c:ch})}
   }
   if(tok.some(x=>x.c!=null))meas();
-  if(open){open.end=t;open.endX=curX()}
+  if(open){open.end=t}
   if(gs!=null)gogo.push([gs,t]);
   const total=notes.filter(n=>n.k==="don"||n.k==="ka").length;
   return{ci,key,name:COURSE_NAMES[key],level:parseInt(P.LEVEL)||0,balloon:bal,scoreInit:parseInt((P.SCOREINIT||"").split(",")[0])||0,
-    scoreDiff:parseInt(P.SCOREDIFF)||0,notes,bars,gogo,segs,total,length:t};
+    scoreDiff:parseInt(P.SCOREDIFF)||0,notes,bars,gogo,total,length:t,mainBpm:(Object.keys(dur).sort((a,b)=>dur[b]-dur[a])[0]*1)||bpm0};
 }
 
 let jz=null;

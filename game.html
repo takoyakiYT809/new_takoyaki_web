@@ -273,6 +273,8 @@ section.block:nth-of-type(even){background:linear-gradient(rgba(7,9,36,.6),rgba(
 .taibtn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
 .taibtn button{font:inherit;font-size:28px;height:90px;border:4px solid #fff;color:#fff;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 0 #000}
 .taibtn .don{background:#e03a3a}.taibtn .ka{background:#3a8ae0}.taibtn button:active{transform:translateY(5px);box-shadow:0 1px 0 #000}
+[hidden]{display:none!important}
+.bigbtn,.rpad{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -366,7 +368,9 @@ section.block:nth-of-type(even){background:linear-gradient(rgba(7,9,36,.6),rgba(
         <button class="btn" id="rk-sub-tap" type="button" disabled>連打：先に遊んでね</button>
         <button class="btn" id="rk-sub-react" type="button" disabled>反応速度：先に遊んでね</button>
         <p id="rk-msg" style="color:var(--yellow);margin:10px 0 0"></p></div>
+      <div class="tabs"><button class="mini on" id="rp-all" type="button">総合</button><button class="mini" id="rp-week" type="button">今週（7日間）</button></div>
       <div class="rk"><div><h3>連打チャレンジ</h3><ol id="rk-tap"></ol></div><div><h3>反応速度（速い順）</h3><ol id="rk-react"></ol></div></div>
+      <div class="rk" style="grid-template-columns:1fr"><div><h3>太鼓チャレンジ</h3><div class="g2"><select id="rk-song"></select><select id="rk-course"></select></div><ol id="rk-taiko"></ol></div></div>
     </section>
 
   </div>
@@ -462,20 +466,20 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
     else beep(330,.25,"triangle");
     setTimeout(function(){tap.disabled=false;tap.textContent="RETRY"},1200);
   }
-  tap.addEventListener("click",function(){
+  tap.addEventListener("pointerdown",function(e){e.preventDefault();
     if(tap.disabled)return;
     if(!running){
       n=0;score.textContent="0";running=true;t0=performance.now();
       tap.textContent="TAP!";rank.textContent="連打！";beep(660,.1);
       requestAnimationFrame(tick);return;
     }
-    n++;score.textContent=n;beep(440+Math.min(n,60)*8,.05);
+    n++;score.textContent=n;var nw=performance.now();if(nw-(window.__lb||0)>45){window.__lb=nw;beep(440+Math.min(n,60)*8,.04)}
   });
 
   /* ---------- reaction ---------- */
   var rpad=$("rpad"),rmsg=$("rmsg"),rr=$("rrank"),rbest=0,rt=0,rs=0,rto=0;
   function rrankOf(m){return m<200?"神速":m<250?"達人":m<320?"ふつう":"のんびり"}
-  rpad.addEventListener("click",function(){
+  rpad.addEventListener("pointerdown",function(e){e.preventDefault();
     if(rs===0||rs===3){
       rs=1;rpad.className="rpad wait";rmsg.textContent="まだ押さない…";rr.textContent="";
       rto=setTimeout(function(){rs=2;rpad.className="rpad go";rmsg.textContent="今だ！";rt=performance.now();beep(880,.15)},1500+Math.random()*3000);
@@ -648,15 +652,26 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
 })();
 </script>
 <script type="module">
-import {db,collection,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,delBtn} from "./tk.js";
+import {db,collection,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,delBtn,topScores} from "./tk.js";
 const $=i=>document.getElementById(i);
 onSnapshot(collection(db,"videos"),s=>{const m={};s.forEach(d=>{m[d.id]=d.data()});window.TKV=m;window.dispatchEvent(new Event("tk-videos"))},()=>{});
 $("rk-name").value=localStorage.getItem("tk_name")||"";
 const L={tap:["連打","回"],react:["反応速度","ms"]};
-function list(col,ord,el,unit){onSnapshot(query(collection(db,col),orderBy("score",ord),limit(20)),s=>{el.innerHTML="";let i=0;
-  s.forEach(d=>{i++;const x=d.data(),li=document.createElement("li"),b=document.createElement("b");b.textContent=x.name;li.className="r"+Math.min(i,4);const mk=(c,t)=>{const e=document.createElement("span");e.className=c;e.textContent=t;return e};li.append(mk("rn",i<=3?["🥇","🥈","🥉"][i-1]:String(i)),mk("rname",x.name),mk("rsc",x.score+unit),delBtn(d.ref));el.appendChild(li)});
-  if(!i)el.textContent="まだ記録がありません"},()=>{el.textContent="読み込めませんでした"})}
-list("rank_tap","desc",$("rk-tap"),"回");list("rank_react","asc",$("rk-react"),"ms");
+let per=false,unsubs=[],tList=[];const mk=(c,t)=>{const e=document.createElement("span");e.className=c;e.textContent=t;return e};
+function rows(el,R,unit){el.innerHTML="";if(!R){el.textContent="読み込めませんでした";return}if(!R.length){el.textContent=per?"今週はまだ記録がありません":"まだ記録がありません";return}
+  R.forEach(({d,x},i)=>{i++;const li=document.createElement("li");li.className="r"+Math.min(i,4);li.append(mk("rn",i<=3?["🥇","🥈","🥉"][i-1]:String(i)),mk("rname",x.name),mk("rsc",Number(x.score).toLocaleString("ja-JP")+unit),delBtn(d.ref));el.appendChild(li)})}
+function loadAll(){unsubs.forEach(u=>u());unsubs=[];$("rp-all").classList.toggle("on",!per);$("rp-week").classList.toggle("on",per);
+  unsubs.push(topScores(collection(db,"rank_tap"),{weekly:per},r=>rows($("rk-tap"),r,"回")));
+  unsubs.push(topScores(collection(db,"rank_react"),{weekly:per,asc:true},r=>rows($("rk-react"),r,"ms")));
+  const c=tList.find(x=>x.id===$("rk-song").value);
+  if(c)unsubs.push(topScores(collection(db,"rank_chart",c.id+"__"+$("rk-course").value,"scores"),{weekly:per},r=>rows($("rk-taiko"),r,"点")));else $("rk-taiko").textContent="まだ遊べる譜面がありません"}
+$("rp-all").onclick=()=>{per=false;loadAll()};$("rp-week").onclick=()=>{per=true;loadAll()};
+const ORDN=["かんたん","ふつう","むずかしい","おに","裏おに"];
+function fillCourse(){const c=tList.find(x=>x.id===$("rk-song").value),sel=$("rk-course");sel.innerHTML="";if(!c)return;c.courses.slice().sort((a,b)=>ORDN.indexOf(a.name)-ORDN.indexOf(b.name)).forEach(cs=>{const o=document.createElement("option");o.value=cs.ci;o.textContent=cs.name+" ★"+cs.level;sel.appendChild(o)})}
+$("rk-song").onchange=()=>{fillCourse();loadAll()};$("rk-course").onchange=loadAll;
+onSnapshot(query(collection(db,"charts"),orderBy("createdAt","desc")),s=>{tList=s.docs.map(d=>({id:d.id,...d.data()})).filter(c=>Array.isArray(c.courses)&&c.courses.length);const sel=$("rk-song"),keep=sel.value;sel.innerHTML="";
+  tList.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.title;sel.appendChild(o)});if(keep&&tList.some(c=>c.id===keep))sel.value=keep;fillCourse();loadAll()},()=>{});
+loadAll();
 addEventListener("tk-score",()=>{for(const k in L){const v=(window.TKLAST||{})[k];if(v!=null){const b=$("rk-sub-"+k);b.disabled=false;b.textContent=L[k][0]+" "+v+L[k][1]+" を登録"}}});
 for(const k in L)$("rk-sub-"+k).onclick=async()=>{const nm=$("rk-name").value.trim().slice(0,16),v=window.TKLAST[k];
   if(!nm){$("rk-msg").textContent="名前を入力してね";return}localStorage.setItem("tk_name",nm);
