@@ -134,16 +134,30 @@ const TABS=[
      const d={rarity:val("a-vrar"),short:/shorts\//.test(u)};if(val("a-vtitle"))d.title=val("a-vtitle");if(val("a-vviews")!=="")d.views=Number(val("a-vviews"));
      await setDoc(doc(db,"videos",id),d,{merge:true});P.querySelector("#a-vurl").value=P.querySelector("#a-vtitle").value=P.querySelector("#a-vviews").value=""},"追加しました")))}],
  ["charts","🥁 創作譜面",pane=>{
-   pane.append(h("h3",null,"創作譜面"),h("p","d","譜面配布ページに追加されます。zipはGitHubの charts フォルダに置いてください。"));
-   pane.appendChild(grid(field("曲名","a-ctitle"),field("作曲者","a-ccomp"),field("難易度","a-cdiff",{sel:["かんたん","ふつう","むずかしい","おに","裏おに"]}),field("コンボ数","a-ccombo",{type:"number"}),field("zipの場所（例：charts/song1.zip）","a-czip"),field("動画のURL（任意）","a-cvid")));
-   pane.appendChild(bigBtn("追加する",()=>run(async()=>{const z=val("a-czip"),v=val("a-cvid");
+   pane.append(h("h3",null,"創作譜面を追加"),h("p","d","① zipを選ぶと .tja を読み取って、曲名・難易度・星の数・コンボ数を自動で入力します。② 同じzipをGitHubの charts フォルダに置きます。③「追加する」で公開され、誰でも遊べるようになります。"));
+   const fi=h("input");fi.type="file";fi.accept=".zip";const lf=h("label","f");lf.append(h("span",null,"① zipファイルを選ぶ（解析用）"),fi);pane.appendChild(lf);
+   const info=h("p","d");info.style.margin="8px 0";pane.appendChild(info);
+   pane.appendChild(grid(field("曲名","a-ctitle"),field("作曲者など","a-ccomp"),field("② zipの場所（GitHub上）","a-czip",{ph:"charts/song1.zip"}),field("動画のURL（任意）","a-cvid")));
+   const cw=h("div");cw.style.marginTop="14px";pane.appendChild(cw);let meta=null,rows=[];const DN=["かんたん","ふつう","むずかしい","おに","裏おに"];
+   fi.onchange=async()=>{const f=fi.files[0];if(!f)return;info.textContent="解析中…";cw.innerHTML="";rows=[];
+     try{const T=await import("./tja.js"),r=await T.openZip(await f.arrayBuffer());meta=r.meta;
+       P.querySelector("#a-ctitle").value=meta.title;P.querySelector("#a-ccomp").value=meta.subtitle;P.querySelector("#a-czip").value="charts/"+f.name;
+       info.textContent="解析できました。音源："+(r.audioName||"見つかりません！")+"　BPM "+Math.round(meta.bpm)+"　譜面 "+meta.courses.length+" 個";
+       cw.appendChild(h("h4",null,"難易度・星の数（変更できます）"));
+       meta.courses.forEach(c=>{const row=h("div","it"),on=h("input"),sel=h("select"),lv=h("input");on.type="checkbox";on.checked=true;on.style.width="auto";
+         DN.forEach(n=>{const o=h("option",null,n);o.value=n;sel.appendChild(o)});sel.value=c.name;sel.style.width="130px";lv.type="number";lv.value=c.level;lv.style.width="70px";
+         row.append(on,sel,h("span",null,"★"),lv,h("span","tx","　"+c.total+" コンボ"));cw.appendChild(row);rows.push({c,on,sel,lv})})
+     }catch(e){meta=null;info.textContent="解析できませんでした："+e.message}};
+   pane.appendChild(bigBtn("③ 追加する",()=>run(async()=>{const z=val("a-czip"),v=val("a-cvid");if(!meta)throw new Error("先にzipファイルを選んでください");
      if(!val("a-ctitle")||!/^(charts\/|https:\/\/)/.test(z))throw new Error("曲名と、charts/ か https:// で始まるzipの場所が必要です");
      if(v&&!/^https:\/\//.test(v))throw new Error("動画のURLはhttps://で始めてください");
-     await addDoc(collection(db,"charts"),{title:val("a-ctitle"),composer:val("a-ccomp"),difficulty:val("a-cdiff"),combo:Number(val("a-ccombo"))||0,zip:z,video:v,createdAt:serverTimestamp()});
-     for(const i of ["a-ctitle","a-ccomp","a-ccombo","a-czip","a-cvid"])P.querySelector("#"+i).value=""},"追加しました")));
+     const cs=rows.filter(r=>r.on.checked).map(r=>({ci:r.c.ci,name:r.sel.value,level:Number(r.lv.value)||0,combo:r.c.total}));if(!cs.length)throw new Error("難易度を1つ以上選んでください");
+     const top=cs.map(c=>c.name).sort((a,b)=>DN.indexOf(b)-DN.indexOf(a))[0];
+     await addDoc(collection(db,"charts"),{title:val("a-ctitle"),composer:val("a-ccomp"),bpm:Math.round(meta.bpm),difficulty:top,courses:cs,combo:Math.max(...cs.map(c=>c.combo)),zip:z,video:v,createdAt:serverTimestamp()});
+     for(const i of ["a-ctitle","a-ccomp","a-czip","a-cvid"])P.querySelector("#"+i).value="";cw.innerHTML="";fi.value="";meta=null;rows=[];info.textContent=""},"追加しました")));
    pane.append(h("hr"),h("h4",null,"登録済みの譜面"));const box=h("div");pane.appendChild(box);
    sub(query(collection(db,"charts"),orderBy("createdAt","desc")),s=>{box.innerHTML="";if(s.empty)box.appendChild(h("p","em","まだありません"));
-     s.forEach(d=>{const x=d.data();box.appendChild(item(null,x.title+"　["+(x.difficulty||"")+"]　"+(x.zip||""),["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
+     s.forEach(d=>{const x=d.data();box.appendChild(item(null,x.title+"　"+(x.courses?x.courses.map(c=>c.name+"★"+c.level).join(" / "):"["+(x.difficulty||"")+"]")+"　"+(x.zip||""),["削除",()=>{if(confirm("削除しますか？"))run(()=>deleteDoc(d.ref),"削除しました")},"rm"]))})})}],
  ["mod","🧹 つぶやき・ランキング",pane=>{
    pane.append(h("h3",null,"つぶやき・ランキングの管理"),h("p","d","管理者としてログインしている間、各ページの項目の横に「🗑 削除」ボタンが出ます。"));
    const l=h("div");l.innerHTML='<p>・つぶやきの投稿と削除：<a href="tweets.html">つぶやきページ</a>（「たこやきのつぶやき」の投稿欄もここに出ます）</p><p>・ランキングの削除：<a href="game.html#rank">ミニゲームページ</a>の世界ランキング</p>';pane.appendChild(l)}]
