@@ -304,6 +304,8 @@ body.playing #tkbg{opacity:.2}
     <input id="s-op" type="range" min="20" max="100" step="5" value="85">
     <label for="s-vol">効果音（ドン・カッ）の音量：<b id="s-volv">100</b> %</label>
     <input id="s-vol" type="range" min="0" max="100" step="5" value="100">
+    <p id="sestat" class="tnote" style="margin:8px 0 0">効果音ファイルを確認中…</p>
+    <p style="margin:8px 0 0"><button class="btn" id="setd" type="button">ドンの音を試す</button> <button class="btn" id="setk" type="button">カッの音を試す</button></p>
     <p class="tnote">スマホは横向きがおすすめです。画面の下の白い半円が「ドン」、そのまわりが「カッ」です。パソコンは F・J（ドン）と D・K（カッ）で遊べます。</p>
   </div>
   <h2 style="margin-top:34px"><small>SELECT</small>曲をえらぶ</h2>
@@ -366,11 +368,15 @@ $("s-vol").oninput=()=>{ST.vol=+$("s-vol").value;$("s-volv").textContent=ST.vol;
 /* ---------- sound effects (don.ogg / ka.ogg) ---------- */
 const SE={};let seLoading=false;
 function audio(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();loadSe()}ctx.resume();return ctx}
-async function loadSe(){if(seLoading)return;seLoading=true;
-  for(const k of ["don","ka"]){try{const r=await fetch(k+".ogg");SE[k]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}}}
+async function loadSe(){if(seLoading)return;seLoading=true;const bad=[];
+  for(const k of ["don","ka"]){try{const r=await fetch(k+".ogg");if(!r.ok)throw new Error(r.status);SE[k]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){bad.push(k+".ogg（"+(e.message||"読み込めません")+"）")}}
+  $("sestat").textContent=bad.length?"⚠ 効果音を読み込めませんでした："+bad.join("、")+"。代わりの簡易音で鳴ります。":"効果音：don.ogg と ka.ogg を読み込みました"}
+(async()=>{const bad=[];for(const k of ["don","ka"]){try{const r=await fetch(k+".ogg",{method:"HEAD"});if(!r.ok)bad.push(k+".ogg")}catch(e){bad.push(k+".ogg")}}
+  $("sestat").textContent=bad.length?"⚠ "+bad.join("・")+" がサイトに見つかりません。GitHubのサイトの一番上のフォルダ（taiko.html と同じ場所）に置いてください。それまでは簡易音で鳴ります。":"効果音ファイル：見つかりました"})();
+$("setd").onclick=()=>{audio();se("don")};$("setk").onclick=()=>{audio();se("ka")};
 function se(type){if(!ctx)return;
   if(SE[type]){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=SE[type];g.gain.value=ST.vol/100;s.connect(g);g.connect(ctx.destination);s.start();return}
-  try{const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.value=type==="don"?190:880;g.gain.value=.12*ST.vol/100;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.12);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.12)}catch(e){}}
+  try{const o=ctx.createOscillator(),g=ctx.createGain(),tt=ctx.currentTime;o.type=type==="don"?"sine":"square";o.frequency.value=type==="don"?170:1100;g.gain.setValueAtTime(.45*ST.vol/100,tt);g.gain.exponentialRampToValueAtTime(.001,tt+.16);o.connect(g);g.connect(ctx.destination);o.start(tt);o.stop(tt+.17)}catch(e){}}
 
 /* ---------- views ---------- */
 function show(v){for(const k of ["select","load","play","result"])$("v-"+k).hidden=k!==v;document.body.classList.toggle("playing",v==="play");if(v!=="play")window.scrollTo(0,0);if(v==="play")requestAnimationFrame(()=>{fit();drawScene()})}
