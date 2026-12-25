@@ -21,27 +21,34 @@ N:"8_19ASlvzCQ HZg3q3qx888 OC2Rbrw1IvA QTVaZeEAc6k pZ-649n7h7g. XGV-qDMJoS4. ADl
 const st=document.createElement("style");
 st.textContent=`.del{display:none;font:inherit;font-size:13px;color:#fff;background:#a8203f;border:2px solid #fff;padding:0 8px;margin-left:8px;cursor:pointer}body.is-admin .del{display:inline-block}
 .tkb{position:fixed;left:8px;bottom:8px;z-index:90;width:30px;height:30px;border:0;border-radius:50%;background:#000;color:#fff;opacity:.18;cursor:pointer;font-size:16px}.tkb:hover{opacity:.8}
-.tkp{position:fixed;inset:0;z-index:95;background:rgba(2,6,23,.82);display:grid;place-items:center;padding:12px;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif}.tkp[hidden]{display:none}
-.tkp *{box-sizing:border-box}
-.ac{display:grid;grid-template-columns:210px 1fr;width:min(960px,100%);height:min(720px,92vh);background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px #000}
-.as{background:#0b1220;border-right:1px solid #1e293b;padding:16px 12px;display:flex;flex-direction:column;gap:6px;overflow:auto}
-.as .t0{font-weight:700;font-size:16px;color:#fff}.as .m0{font-size:12px;color:#94a3b8;word-break:break-all;margin-bottom:10px}
-.as button{font:inherit;font-size:14px;text-align:left;color:#cbd5e1;background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer}
-.as button:hover{background:#1e293b}.as button.on{background:#2563eb;color:#fff}.as .sp{flex:1}.as .x{color:#94a3b8;border:1px solid #334155}
-.ap{padding:22px 26px;overflow:auto}.ap h3{margin:0 0 4px;font-size:20px;color:#fff}.ap .d{margin:0 0 18px;color:#94a3b8;font-size:13px}
-.ap .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ap .f{display:block;font-size:12px;color:#94a3b8}.ap .f span{display:block;margin-bottom:4px}
-.ap input,.ap select,.ap textarea{width:100%;font:inherit;font-size:14px;color:#f1f5f9;background:#020617;border:1px solid #334155;border-radius:8px;padding:9px 11px}
-.ap input:focus,.ap select:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
-.ap .b{font:inherit;font-size:14px;color:#fff;background:#2563eb;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;margin-top:14px}.ap .b:hover{background:#1d4ed8}
-.ap .s{background:#1e293b}.ap .s:hover{background:#334155}.ap .r{background:#b91c1c}.ap .r:hover{background:#991b1b}
-.ap hr{border:0;border-top:1px solid #1e293b;margin:22px 0 14px}.ap h4{margin:0 0 8px;font-size:14px;color:#cbd5e1}
-.ap .it{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid #1e293b;border-radius:8px;margin-bottom:6px;background:#111c33;font-size:13px}
-.ap .it img{width:64px;height:36px;object-fit:cover;border-radius:4px}.ap .it .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap .it button{font:inherit;font-size:12px;color:#e2e8f0;background:#334155;border:0;border-radius:6px;padding:5px 10px;cursor:pointer}.ap .it .rm{background:#b91c1c}
-.ap .bar{height:10px;background:#1e293b;border-radius:99px;overflow:hidden;margin:10px 0}.ap .bar i{display:block;height:100%;background:#22c55e}
-.ap a{color:#60a5fa}.ap .em{color:#64748b;font-size:13px}
-.tkt{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0f172a;color:#fff;border:1px solid #3b82f6;border-radius:10px;padding:10px 18px;font-size:14px;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}.tkt.on{opacity:1}
-@media(max-width:700px){.ac{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:94vh}.as{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #1e293b;padding:10px}.as .t0,.as .m0,.as .sp{display:none}.as button{padding:7px 10px;font-size:13px}.ap{padding:16px}.ap .g{grid-template-columns:1fr}}`;
+.tkp{position:fixed;inset:0;z-index:95;background:rgba(3,7,18,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:14px;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}.tkp[hidden]{display:none}.tkp *{box-sizing:border-box}
+.ac{display:grid;grid-template-columns:232px 1fr;width:min(1040px,100%);height:min(760px,92vh);background:#0b1120;color:#e5e7eb;border:1px solid #1f2937;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.as{background:linear-gradient(#0f172a,#0b1120);border-right:1px solid #1f2937;padding:18px 14px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.as .brand{display:flex;gap:10px;align-items:center}.as .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#38bdf8,#6366f1);display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.as .t0{font-weight:700;font-size:15px;color:#fff;line-height:1.25}.as .t0 small{display:block;font-weight:400;font-size:11px;color:#94a3b8}
+.as .m0{font-size:12px;color:#94a3b8;background:#111827;border:1px solid #1f2937;border-radius:999px;padding:6px 12px;margin:12px 0 14px;word-break:break-all}
+.as button{display:flex;gap:10px;align-items:center;font:inherit;font-size:14px;text-align:left;color:#cbd5e1;background:none;border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
+.as button svg{width:18px;height:18px;flex:none;opacity:.9}.as button:hover{background:#111b30;color:#fff}
+.as button.on{background:linear-gradient(135deg,rgba(56,189,248,.18),rgba(99,102,241,.24));color:#fff;box-shadow:inset 3px 0 0 #38bdf8}
+.as .sp{flex:1}.as .x{color:#94a3b8;border:1px solid #1f2937;justify-content:center}.as .x:hover{border-color:#475569;color:#fff}
+.ap{padding:26px 30px 30px;overflow:auto;background:radial-gradient(900px 300px at 100% -10%,rgba(99,102,241,.13),transparent)}
+.ph{margin-bottom:18px}.ph h3{margin:0 0 6px;font-size:22px;color:#fff}.ph .d{margin:0;color:#94a3b8;font-size:13px;line-height:1.7}
+.card{background:#0f172a;border:1px solid #1f2937;border-radius:14px;padding:18px 18px 20px;margin-bottom:16px}.card h4{margin:0 0 12px;font-size:12px;color:#94a3b8;font-weight:600;letter-spacing:.06em}
+.card p.d{color:#94a3b8;font-size:12px;margin:8px 0 0}
+.ap .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ap .f{display:block;font-size:12px;color:#94a3b8;font-weight:600}.ap .f span{display:block;margin-bottom:6px}
+.ap input,.ap select{width:100%;height:42px;font:inherit;font-size:14px;color:#f1f5f9;background:#0b1120;border:1px solid #273449;border-radius:10px;padding:0 12px;transition:border-color .15s,box-shadow .15s}
+.ap input:focus,.ap select:focus{outline:0;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.18)}.ap input[type=file]{padding:8px 10px;height:auto}
+.ap input[type=checkbox]{-webkit-appearance:none;appearance:none;width:42px!important;height:24px;border-radius:99px;background:#273449;position:relative;cursor:pointer;padding:0;border:0;flex:none;transition:background .15s;margin:0 8px 0 0;vertical-align:middle}
+.ap input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}.ap input[type=checkbox]:checked{background:#22c55e}.ap input[type=checkbox]:checked::after{transform:translateX(18px)}
+.ap .b{height:42px;font:inherit;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(135deg,#38bdf8,#6366f1);border:0;border-radius:10px;padding:0 22px;cursor:pointer;margin:16px 10px 0 0}.ap .b:hover{filter:brightness(1.1)}.ap .s{background:#1e293b;font-weight:500}
+.ap .it{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid #1f2937;border-radius:12px;margin-bottom:8px;background:#0b1120;font-size:13px}.ap .it:hover{border-color:#334155}
+.ap .it img{width:84px;height:47px;object-fit:cover;border-radius:6px;flex:none}.ap .it .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap .it button{font:inherit;font-size:12px;color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:7px 12px;cursor:pointer;flex:none;height:auto;margin:0}.ap .it button:hover{background:#334155}
+.ap .it .rm{background:transparent;color:#fca5a5;border-color:#7f1d1d}.ap .it .rm:hover{background:#7f1d1d;color:#fff}
+.ap .bar{height:10px;background:#1e293b;border-radius:99px;overflow:hidden;margin:14px 0 4px}.ap .bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#38bdf8)}
+.ap a{color:#38bdf8}.ap .em{color:#64748b;font-size:13px;text-align:center;padding:14px}
+.tkt{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:12px;padding:11px 20px;font-size:14px;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 10px 30px rgba(0,0,0,.5)}.tkt.on{opacity:1}
+@media(max-width:760px){.ac{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:94vh}.as{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #1f2937;padding:10px;gap:6px}.as .brand,.as .m0,.as .sp{display:none}.as button{flex:none;padding:8px 12px;white-space:nowrap}.ap{padding:16px}.ap .g{grid-template-columns:1fr}.ap .it{flex-wrap:wrap}}`;
 document.head.appendChild(st);
 
 let user=null,adm=false;
@@ -166,12 +173,18 @@ const TABS=[
    pane.append(h("h3",null,"つぶやき・ランキングの管理"),h("p","d","管理者としてログインしている間、各ページの項目の横に「🗑 削除」ボタンが出ます。"));
    const l=h("div");l.innerHTML='<p>・つぶやきの投稿と削除：<a href="tweets.html">つぶやきページ</a>（「たこやきのつぶやき」の投稿欄もここに出ます）</p><p>・ランキングの削除：<a href="game.html#rank">ミニゲームページ</a>の世界ランキング</p>';pane.appendChild(l)}]
 ];
+const IC={status:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',ach:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',latest:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',videos:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',charts:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',mod:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
+const svg=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[i]||"")+'</svg>';
 let cur="status";
 function show(id){unsubs.forEach(u=>u());unsubs=[];cur=id;
   P.querySelectorAll("#tknav button").forEach(b=>b.classList.toggle("on",b.dataset.t===id));
-  const pane=P.querySelector("#tkpane");pane.innerHTML="";TABS.find(t=>t[0]===id)[2](pane)}
-function build(){P.innerHTML='<div class="ac"><aside class="as"><div class="t0">⚙ 管理コンソール</div><div class="m0" id="tkmail"></div><div id="tknav" style="display:contents"></div><div class="sp"></div><button class="x" id="tkout" type="button">ログアウト</button><button class="x" id="tkx" type="button">閉じる</button></aside><section class="ap" id="tkpane"></section></div>';
-  const nav=P.querySelector("#tknav");TABS.forEach(t=>{const b=h("button",null,t[1]);b.type="button";b.dataset.t=t[0];b.onclick=()=>show(t[0]);nav.appendChild(b)});
+  const pane=P.querySelector("#tkpane");pane.innerHTML="";TABS.find(t=>t[0]===id)[2](pane);
+  const kids=[...pane.children];pane.innerHTML="";const hd=h("div","ph"),c1=h("div","card");let c2=null,tgt=c1,n=0;
+  kids.forEach(x=>{if(n<2&&(x.tagName==="H3"||(x.classList&&x.classList.contains("d")))){hd.appendChild(x);n++;return}
+    if(x.tagName==="HR"){c2=h("div","card");tgt=c2;return}tgt.appendChild(x)});
+  pane.append(hd,c1);if(c2)pane.appendChild(c2)}
+function build(){P.innerHTML='<div class="ac"><aside class="as"><div class="brand"><div class="logo">T</div><div class="t0">管理コンソール<small>たこやき公式サイト</small></div></div><div class="m0" id="tkmail"></div><div id="tknav" style="display:contents"></div><div class="sp"></div><button class="x" id="tkout" type="button">ログアウト</button><button class="x" id="tkx" type="button">閉じる</button></aside><section class="ap" id="tkpane"></section></div>';
+  const nav=P.querySelector("#tknav");TABS.forEach(t=>{const b=h("button");b.type="button";b.dataset.t=t[0];b.innerHTML=svg(t[0])+"<span></span>";b.querySelector("span").textContent=t[1].replace(/^\S+\s*/,"");b.onclick=()=>show(t[0]);nav.appendChild(b)});
   P.querySelector("#tkx").onclick=close;P.querySelector("#tkout").onclick=async()=>{await signOut(auth);close()};
   P.onclick=e=>{if(e.target===P)close()}}
 function close(){P.hidden=true;unsubs.forEach(u=>u());unsubs=[]}
