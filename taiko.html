@@ -312,7 +312,7 @@ body.playing #tkbg{opacity:.2}
 <section id="v-load" class="tsec" hidden><div class="win" style="text-align:center;padding:60px 20px"><p id="lmsg" style="font-size:22px;margin:0">読み込み中…</p></div></section>
 <section id="v-play" class="tsec" hidden>
   <div class="playwrap">
-    <div class="stagebox"><canvas id="cv" class="stage" aria-label="太鼓の画面"></canvas>
+    <div class="stagebox" id="stagebox"><canvas id="cv" class="stage" aria-label="太鼓の画面"></canvas>
       <div id="pov" class="pov" hidden><div class="win" style="text-align:center"><p style="font-size:24px;margin:0 0 14px">ポーズ中</p><button class="btn pink" id="bcont" type="button">つづける</button> <button class="btn" id="bquit2" type="button">やめる</button></div></div></div>
     <div class="tdrum" id="tdrum" aria-label="タッチ太鼓">
       <canvas id="scene"></canvas>
@@ -376,7 +376,7 @@ function se(type){if(!ctx)return;
 function show(v){for(const k of ["select","load","play","result"])$("v-"+k).hidden=k!==v;document.body.classList.toggle("playing",v==="play");if(v!=="play")window.scrollTo(0,0);if(v==="play")requestAnimationFrame(()=>{fit();drawScene()})}
 async function goFull(){if(!coarse)return;try{await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")}catch(e){}}
 function leaveFull(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{screen.orientation.unlock()}catch(e){}}
-function fit(){const box=$("stagebox"),bw=box.clientWidth||innerWidth,playing=document.body.classList.contains("playing");
+function fit(){const box=$("stagebox")||cv.parentElement,bw=box.clientWidth||innerWidth,playing=document.body.classList.contains("playing");
   const bh=playing?Math.max(104,Math.min(bw/4.4,innerHeight*.46)):Math.round(bw/4);
   cv.style.height=bh+"px";CW=Math.max(700,Math.round(CH*bw/bh));cv.width=CW*DPR;cv.height=CH*DPR;g2.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener("resize",()=>{if(G&&!G.done){fit();drawScene()}});addEventListener("orientationchange",()=>setTimeout(()=>{if(G&&!G.done){fit();drawScene()}},250));
@@ -441,7 +441,7 @@ function begin(chart,entry,pk,crs){
   G.init=Math.max(10,Math.round(1000000/(S1+S2/4)/10)*10);G.diff=Math.max(5,Math.round(G.init/4/5)*5);
   const src=ctx.createBufferSource();src.buffer=pk.buf;const gn=ctx.createGain();gn.gain.value=Math.max(0,(pk.meta.songvol||100)/100);
   src.connect(gn);gn.connect(ctx.destination);G.start=ctx.currentTime+3;src.start(G.start);G.src=src;
-  $("bpause").textContent="⏸";$("pov").hidden=true;show("play");goFull();cancelAnimationFrame(raf);loop()}
+  $("bpause").textContent="⏸";$("pov").hidden=true;show("play");fit();drawScene();goFull();cancelAnimationFrame(raf);loop()}
 const chartNow=()=>ctx.currentTime-G.start+G.pk.meta.offset-ST.ofs/1000;
 
 /* ---------- logic ---------- */

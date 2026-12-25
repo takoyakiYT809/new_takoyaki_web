@@ -370,7 +370,7 @@ import {db,collection,onSnapshot,query,orderBy,limit,delBtn} from "./tk.js";
 const box=document.getElementById("latest"),E=document.getElementById("latest-empty");
 onSnapshot(query(collection(db,"latest"),orderBy("createdAt","desc"),limit(6)),s=>{box.innerHTML="";let n=0;
   s.forEach(d=>{const x=d.data();if(!/^[A-Za-z0-9_-]{11}$/.test(x.id||""))return;n++;
-    const w=document.createElement("div");w.className="lvw",a=document.createElement("a");a.className="lv";a.target="_blank";a.rel="noopener";
+    const w=document.createElement("div");w.className="lvw";const a=document.createElement("a");a.className="lv";a.target="_blank";a.rel="noopener";
     a.href=(x.short?"https://www.youtube.com/shorts/":"https://www.youtube.com/watch?v=")+x.id;
     const th=document.createElement("div");th.className="th";const im=document.createElement("img");im.alt="";im.loading="lazy";im.src="https://i.ytimg.com/vi/"+x.id+"/hqdefault.jpg";th.appendChild(im);
     const nm=document.createElement("div");nm.className="nm";nm.textContent=(x.title||(x.short?"ショート動画":"動画"))+(x.views!=null?"　"+Number(x.views).toLocaleString("ja-JP")+"回再生":"");
