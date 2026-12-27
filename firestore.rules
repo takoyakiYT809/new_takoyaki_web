@@ -6,7 +6,17 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == "takoyaki.yoootube809@gmail.com";
+        && request.auth.token.email == "ここにあなたのGoogleメールアドレス";
+    }
+    function signedIn() { return request.auth != null; }
+    function myName() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name; }
+    function userOk(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 12
+        && d.nameSet is bool
+        && (!('icon' in d) || (d.icon is string && d.icon.size() < 40000))
+        && (!('orient' in d) || d.orient in ['h', 'v'])
+        && (!('plate' in d) || (d.plate is string && d.plate.size() < 60))
+        && (!('title' in d) || (d.title is string && d.title.size() < 80));
     }
 
     match /admin/{d}   { allow read: if isAdmin(); }
@@ -29,39 +39,108 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- player profiles ----
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["name","nameSet","nameChangedAt","icon","orient","plate","title","createdAt"])
+        && userOk(request.resource.data)
+        && request.resource.data.nameSet == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.nameChangedAt == request.time;
+      allow update: if isAdmin() || (request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["name","nameSet","nameChangedAt","icon","orient","plate","title","createdAt"])
+        && userOk(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ((request.resource.data.name == resource.data.name
+              && request.resource.data.nameSet == resource.data.nameSet
+              && request.resource.data.nameChangedAt == resource.data.nameChangedAt)
+            || ((resource.data.nameSet == false || request.time > resource.data.nameChangedAt + duration.value(30, 'd'))
+              && request.resource.data.nameSet == true
+              && request.resource.data.nameChangedAt == request.time)));
+      allow delete: if isAdmin();
+
+      match /private/{d} {
+        allow read: if request.auth.uid == uid;
+        allow create: if request.auth.uid == uid && request.resource.data.keys().hasOnly(["friendId"]);
+      }
+      match /inv/{d} {
+        allow read: if signedIn();
+        allow create: if request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(["kind","label","at"])
+          && request.resource.data.kind in ['title', 'plate'];
+        allow update, delete: if request.auth.uid == uid || isAdmin();
+      }
+      match /friends/{fuid} {
+        allow read: if request.auth.uid == uid;
+        allow create: if request.auth.uid == uid
+          || (request.auth.uid == fuid
+              && exists(/databases/$(database)/documents/friendReqs/$(uid + '__' + fuid)));
+        allow delete: if request.auth.uid == uid || request.auth.uid == fuid;
+      }
+    }
+    match /friendIds/{fid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && fid.matches('[A-Za-z0-9]{9}')
+        && request.resource.data.keys().hasOnly(["uid"])
+        && request.resource.data.uid == request.auth.uid;
+    }
+    match /friendReqs/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(["from","to","createdAt"])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to != request.auth.uid
+        && id == request.resource.data.from + '__' + request.resource.data.to
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /best/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(["uid","board","score","at","week","wscore"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.board is string
+        && id == request.auth.uid + '_' + request.resource.data.board
+        && request.resource.data.score is number && request.resource.data.wscore is number;
+    }
+
+    // ---- rankings (names come from the player profile) ----
     match /rank_tap/{d} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(["name","score","createdAt"])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 16
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(["uid","name","score","createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name == myName()
         && request.resource.data.score is int
         && request.resource.data.score >= 1 && request.resource.data.score <= 200
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin();
     }
-
-    match /rank_chart/{cid}/scores/{d} {
+    match /rank_react/{d} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(["name","score","good","ok","bad","maxCombo","createdAt"])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 16
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(["uid","name","score","createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name == myName()
         && request.resource.data.score is int
-        && request.resource.data.score >= 0 && request.resource.data.score <= 5000000
-        && request.resource.data.good is int && request.resource.data.ok is int && request.resource.data.bad is int
-        && request.resource.data.maxCombo is int
+        && request.resource.data.score >= 60 && request.resource.data.score <= 3000
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin();
     }
-
-    match /rank_react/{d} {
+    match /rank_chart/{cid}/scores/{d} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(["name","score","createdAt"])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 16
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(["uid","name","score","good","ok","bad","maxCombo","createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name == myName()
         && request.resource.data.score is int
-        && request.resource.data.score >= 60 && request.resource.data.score <= 3000
+        && request.resource.data.score >= 0 && request.resource.data.score <= 5000000
+        && request.resource.data.good is int && request.resource.data.ok is int && request.resource.data.bad is int
+        && request.resource.data.maxCombo is int
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin();

@@ -1,12 +1,12 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,where,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,where,Timestamp,writeBatch,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,signInAnonymously,linkWithPopup} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const app=initializeApp({apiKey:"AIzaSyBGlEbPivEXWpzQQ2709AVGG25UK2YuYB4",authDomain:"new-takoyaki-web.firebaseapp.com",projectId:"new-takoyaki-web",storageBucket:"new-takoyaki-web.firebasestorage.app",messagingSenderId:"277662215797",appId:"1:277662215797:web:5362886cfbbc115759923c",measurementId:"G-3Y8XZ915P5"});
 export const db=getFirestore(app),auth=getAuth(app);
-export {collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,where,Timestamp};
+export {collection,doc,getDoc,setDoc,addDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp,where,Timestamp,writeBatch,getDocs,signInWithPopup,linkWithPopup,GoogleAuthProvider,signOut};
 export function topScores(colRef,o,cb){o=o||{};const n=o.n||20,asc=!!o.asc;
-  const q=o.weekly?query(colRef,where("createdAt",">=",Timestamp.fromMillis(Date.now()-7*864e5)),orderBy("createdAt","desc"),limit(300)):query(colRef,orderBy("score",asc?"asc":"desc"),limit(n));
-  return onSnapshot(q,s=>{const L=s.docs.map(d=>({d,x:d.data()}));if(o.weekly)L.sort((a,b)=>asc?a.x.score-b.x.score:b.x.score-a.x.score);cb(L.slice(0,n))},()=>cb(null))}
+  const q=o.weekly?query(colRef,where("createdAt",">=",Timestamp.fromMillis(Date.now()-7*864e5)),orderBy("createdAt","desc"),limit(300)):query(colRef,orderBy("score",asc?"asc":"desc"),limit(Math.max(60,n*3)));
+  return onSnapshot(q,s=>{const L=s.docs.map(d=>({d,x:d.data()}));if(o.weekly)L.sort((a,b)=>asc?a.x.score-b.x.score:b.x.score-a.x.score);const seen=new Set(),L2=L.filter(({x})=>{const q=x.uid||"n:"+x.name;if(seen.has(q))return false;seen.add(q);return true});cb(L2.slice(0,n))},()=>cb(null))}
 export const when=t=>{try{return t.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
 export const delBtn=ref=>{const b=document.createElement("button");b.className="del";b.type="button";b.textContent="🗑 削除";b.onclick=()=>{if(confirm("削除しますか？"))deleteDoc(ref).catch(e=>alert("削除できませんでした："+e.code))};return b};
 
@@ -54,7 +54,11 @@ document.head.appendChild(st);
 let user=null,adm=false;
 async function check(u){user=u;adm=false;if(u){try{await getDoc(doc(db,"admin","check"));adm=true}catch(e){}}
   document.body.classList.toggle("is-admin",adm);dispatchEvent(new Event("tk-admin"));return adm}
-onAuthStateChanged(auth,check);
+let _res;export const ready=new Promise(r=>{_res=r});
+onAuthStateChanged(auth,async u=>{
+  if(!u){try{await signInAnonymously(auth)}catch(e){console.warn("anonymous sign-in failed",e.code);_res(null)}return}
+  await check(u);_res(u);dispatchEvent(new Event("tk-user"))});
+export const curUser=()=>user;
 
 const btn=document.createElement("button");btn.className="tkb";btn.type="button";btn.textContent="⚙";btn.title="管理者";btn.setAttribute("aria-label","管理者");document.body.appendChild(btn);
 const P=document.createElement("div");P.className="tkp";P.hidden=true;document.body.appendChild(P);
@@ -190,5 +194,36 @@ function build(){P.innerHTML='<div class="ac"><aside class="as"><div class="bran
 function close(){P.hidden=true;unsubs.forEach(u=>u());unsubs=[]}
 function open(){build();P.hidden=false;P.querySelector("#tkmail").textContent=user&&user.email||"";show(cur)}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!P.hidden)close()});
-btn.onclick=async()=>{if(!adm){if(!user){try{const r=await signInWithPopup(auth,new GoogleAuthProvider());await check(r.user)}catch(e){alert("ログインできませんでした："+e.code);return}}
-  if(!adm){alert("このアカウントは管理者ではありません");await signOut(auth);return}}open()};
+btn.onclick=async()=>{if(!adm){
+    const prov=new GoogleAuthProvider();
+    try{const r=(user&&user.isAnonymous)?await linkWithPopup(user,prov):await signInWithPopup(auth,prov);await check(r.user)}
+    catch(e){if(e.code==="auth/credential-already-in-use"||e.code==="auth/email-already-in-use"){try{const r=await signInWithPopup(auth,prov);await check(r.user)}catch(e2){alert("ログインできませんでした："+e2.code);return}}
+      else if(e.code!=="auth/cancelled-popup-request"&&e.code!=="auth/popup-closed-by-user"){alert("ログインできませんでした："+e.code);return}else return}
+    if(!adm){alert("このアカウントは管理者ではありません");return}}
+  open()};
+
+/* ================= player profile helpers ================= */
+const FID="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const randId=()=>{let s="";for(const x of crypto.getRandomValues(new Uint8Array(9)))s+=FID[x%FID.length];return s};
+let _prof=null;
+export function myProfile(){return _prof||(_prof=(async()=>{const u=await ready;if(!u)return null;const ref=doc(db,"users",u.uid);let s=await getDoc(ref);
+  if(!s.exists()){for(let i=0;i<6;i++){try{const b=writeBatch(db),fid=randId();b.set(doc(db,"friendIds",fid),{uid:u.uid});b.set(doc(db,"users",u.uid,"private","main"),{friendId:fid});
+    b.set(ref,{name:"プレイヤー"+(1000+Math.floor(Math.random()*9000)),nameSet:false,nameChangedAt:serverTimestamp(),orient:"h",plate:"c:navy",createdAt:serverTimestamp()});await b.commit();break}catch(e){if(i===5)throw e}}
+    s=await getDoc(ref)}
+  return{uid:u.uid,...s.data()}})().catch(e=>{console.warn("profile",e);_prof=null;return null}))}
+export function resetProfileCache(){_prof=null}
+const _pc=new Map();
+export async function getProfile(uid,fresh){if(!fresh&&_pc.has(uid))return _pc.get(uid);const s=await getDoc(doc(db,"users",uid));const v=s.exists()?{uid,...s.data()}:null;_pc.set(uid,v);return v}
+const _aw=new Set();
+export async function award(kind,id,label){try{const p=await myProfile();if(!p)return;const key=kind+"_"+id;if(_aw.has(key))return;_aw.add(key);
+  const ref=doc(db,"users",p.uid,"inv",key);if(!(await getDoc(ref)).exists())await setDoc(ref,{kind,label,at:serverTimestamp()})}catch(e){console.warn("award",e.code)}}
+export async function awardTap(n){for(const [t,id,l] of [[30,"tap30","連打ナイスプレイヤー"],[50,"tap50","連打ベテラン"],[70,"tap70","連打エース"],[90,"tap90","連打の伝説"]])if(n>=t)await award("title",id,l)}
+export async function awardReact(ms){for(const [t,id,l] of [[320,"re320","反応ふつう"],[250,"re250","反応の達人"],[200,"re200","神速の指"]])if(ms<=t)await award("title",id,l)}
+export const TITLE_CAT=[["tap30","連打ナイスプレイヤー","連打チャレンジで30回以上"],["tap50","連打ベテラン","連打チャレンジで50回以上"],["tap70","連打エース","連打チャレンジで70回以上"],["tap90","連打の伝説","連打チャレンジで90回以上"],
+  ["re320","反応ふつう","反応速度チャレンジで320ms以下"],["re250","反応の達人","反応速度チャレンジで250ms以下"],["re200","神速の指","反応速度チャレンジで200ms以下"],["secret","隠しコマンド発見者","隠しコマンドを見つける"]];
+export const PLATE_CAT=[["shiny_secret","隠しコマンドの輝き","隠しコマンドを見つける"],["shiny_dfc","ドンダフルコンボの輝き","太鼓でドンダフルコンボを出す"]];
+export function weekId(){const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=t.getUTCFullYear();return y+"-W"+Math.ceil(((t-new Date(Date.UTC(y,0,1)))/864e5+1)/7)}
+export async function submitScore(colRef,extra){const p=await myProfile();if(!p)throw{code:"no-profile"};await addDoc(colRef,{uid:p.uid,name:p.name,...extra,createdAt:serverTimestamp()})}
+export async function recordBest(board,score,asc){try{const p=await myProfile();if(!p)return;const ref=doc(db,"best",p.uid+"_"+board),s=await getDoc(ref),w=weekId(),better=(a,b)=>asc?a<b:a>b;let d={uid:p.uid,board,score,at:serverTimestamp(),week:w,wscore:score};
+  if(s.exists()){const o=s.data();d.score=better(score,o.score)?score:o.score;if(o.week===w&&!better(score,o.wscore))d.wscore=o.wscore}
+  await setDoc(ref,d)}catch(e){console.warn("best",e.code)}}
