@@ -71,6 +71,11 @@ service cloud.firestore {
           && request.resource.data.kind in ['title', 'plate'];
         allow update, delete: if request.auth.uid == uid || isAdmin();
       }
+      match /pulled/{vid} {
+        allow read: if signedIn();
+        allow create, update: if request.auth.uid == uid && request.resource.data.keys().hasOnly(["at"]);
+        allow delete: if request.auth.uid == uid || isAdmin();
+      }
       match /friends/{fuid} {
         allow read: if request.auth.uid == uid;
         allow create: if request.auth.uid == uid
@@ -104,6 +109,18 @@ service cloud.firestore {
         && request.resource.data.board is string
         && id == request.auth.uid + '_' + request.resource.data.board
         && request.resource.data.score is number && request.resource.data.wscore is number;
+      allow delete: if isAdmin();
+    }
+
+    match /bestw/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(["uid","board","week","wscore","at"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.board is string && request.resource.data.week is string
+        && id == request.auth.uid + '_' + request.resource.data.board + '_' + request.resource.data.week
+        && request.resource.data.wscore is number;
+      allow delete: if isAdmin();
     }
 
     // ---- rankings (names come from the player profile) ----

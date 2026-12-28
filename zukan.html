@@ -281,8 +281,9 @@ document.getElementById("c").textContent=n;document.getElementById("t").textCont
 draw();
 window.addEventListener("tk-videos",function(){var X=window.TKV||{};Object.keys(X).forEach(function(k){var o=VIDEOS.filter(function(v){return v.id===k})[0];if(o)Object.assign(o,X[k]);else if(X[k].rarity)VIDEOS.push(Object.assign({id:k},X[k]))});draw()});
 </script><script type="module">
-import {db,collection,onSnapshot} from "./tk.js";
+import {db,collection,onSnapshot,myPulled} from "./tk.js";
 onSnapshot(collection(db,"videos"),s=>{const m={};s.forEach(d=>{m[d.id]=d.data()});window.TKV=m;window.dispatchEvent(new Event("tk-videos"))},()=>{});
+myPulled().then(set=>{let ch=false;set.forEach(id=>{if(!window.got[id]){window.got[id]=1;ch=true}});if(ch){try{localStorage.setItem("tk_zukan",JSON.stringify(Object.keys(window.got)))}catch(e){}window.draw()}});
 </script><script src="bg.js" defer></script><script>
 (function(){var b=document.getElementById("burger"),n=document.getElementById("gnav");
 b.onclick=function(){var o=n.classList.toggle("open");b.setAttribute("aria-expanded",o);b.textContent=o?"✕":"☰"};

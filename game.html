@@ -275,6 +275,7 @@ section.block:nth-of-type(even){background:linear-gradient(rgba(7,9,36,.6),rgba(
 .taibtn .don{background:#e03a3a}.taibtn .ka{background:#3a8ae0}.taibtn button:active{transform:translateY(5px);box-shadow:0 1px 0 #000}
 [hidden]{display:none!important}
 .bigbtn,.rpad{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.rk li.me{outline:3px solid var(--cyan);outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -369,7 +370,8 @@ section.block:nth-of-type(even){background:linear-gradient(rgba(7,9,36,.6),rgba(
         <button class="btn" id="rk-sub-tap" type="button" disabled>連打：先に遊んでね</button>
         <button class="btn" id="rk-sub-react" type="button" disabled>反応速度：先に遊んでね</button>
         <p id="rk-msg" style="color:var(--yellow);margin:10px 0 0"></p></div>
-      <div class="tabs"><button class="mini on" id="rp-all" type="button">総合</button><button class="mini" id="rp-week" type="button">今週（7日間）</button></div>
+      <div class="tabs"><button class="mini on" id="rs-all" type="button">みんな</button><button class="mini" id="rs-fr" type="button">フレンド</button></div>
+      <div class="tabs"><button class="mini on" id="rp-all" type="button">総合</button><button class="mini" id="rp-week" type="button">今週（月〜日）</button></div>
       <div class="rk"><div><h3>連打チャレンジ</h3><ol id="rk-tap"></ol></div><div><h3>反応速度（速い順）</h3><ol id="rk-react"></ol></div></div>
       <div class="rk" style="grid-template-columns:1fr"><div><h3>太鼓チャレンジ</h3><div class="g2"><select id="rk-song"></select><select id="rk-course"></select></div><ol id="rk-taiko"></ol></div></div>
     </section>
@@ -591,7 +593,7 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
     if(rb){burst(cols,120,r.left+r.width/2,r.top+r.height*.5,14);beep(1320,.5,"triangle",.07);if(rar==="UR")for(var q=0;q<5;q++)setTimeout(function(){burst(cols,140,Math.random()*innerWidth,Math.random()*innerHeight*.7,13)},q*220)}
     await wait(450);
     showCard(v);
-    if(!got[v.id]){got[v.id]=1;gotN++;$("coll").textContent=gotN;try{localStorage.setItem("tk_zukan",JSON.stringify(Object.keys(got)))}catch(e){}}
+    if(!got[v.id]){got[v.id]=1;gotN++;$("coll").textContent=gotN;if(window.TKPULL)window.TKPULL(v.id);try{localStorage.setItem("tk_zukan",JSON.stringify(Object.keys(got)))}catch(e){}}
     skipBtn.hidden=true;gbtn.disabled=false;gbtn.textContent="もう一回回す";busy=false;
   }
   gbtn.addEventListener("click",pull);
@@ -653,20 +655,24 @@ Object.keys(RAW).forEach(function(r){RAW[r].split(" ").forEach(function(x){var s
 })();
 </script>
 <script type="module">
-import {db,collection,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,delBtn,topScores,myProfile,submitScore,recordBest,award,awardTap,awardReact} from "./tk.js";
+import {db,collection,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,delBtn,topScores,myProfile,submitScore,recordBest,award,awardTap,awardReact,weeklyBoard,friendBoard,recordPull,syncPulled,checkWeeklyTitles} from "./tk.js";
 const $=i=>document.getElementById(i);
 onSnapshot(collection(db,"videos"),s=>{const m={};s.forEach(d=>{m[d.id]=d.data()});window.TKV=m;window.dispatchEvent(new Event("tk-videos"))},()=>{});
-let PROF=null;myProfile().then(p=>{PROF=p;$("rk-who").textContent=p?"登録名：「"+p.name+"」（名前は「プロフィール」で変えられます）":"ログインできませんでした。時間をおいて開き直してください"});window.TKAWARD=award;
+let PROF=null;myProfile().then(p=>{PROF=p;$("rk-who").textContent=p?"登録名：「"+p.name+"」（名前は「プロフィール」で変えられます）":"ログインできませんでした。時間をおいて開き直してください"});window.TKAWARD=award;window.TKPULL=recordPull;myProfile().then(()=>{try{syncPulled(JSON.parse(localStorage.getItem("tk_zukan")||"[]"))}catch(e){}checkWeeklyTitles()});
 const L={tap:["連打","回"],react:["反応速度","ms"]};
-let per=false,unsubs=[],tList=[];const mk=(c,t)=>{const e=document.createElement("span");e.className=c;e.textContent=t;return e};
-function rows(el,R,unit){el.innerHTML="";if(!R){el.textContent="読み込めませんでした";return}if(!R.length){el.textContent=per?"今週はまだ記録がありません":"まだ記録がありません";return}
-  R.forEach(({d,x},i)=>{i++;const li=document.createElement("li");li.className="r"+Math.min(i,4);li.append(mk("rn",i<=3?["🥇","🥈","🥉"][i-1]:String(i)),mk("rname",x.name),mk("rsc",Number(x.score).toLocaleString("ja-JP")+unit),delBtn(d.ref));el.appendChild(li)})}
-function loadAll(){unsubs.forEach(u=>u());unsubs=[];$("rp-all").classList.toggle("on",!per);$("rp-week").classList.toggle("on",per);
-  unsubs.push(topScores(collection(db,"rank_tap"),{weekly:per},r=>rows($("rk-tap"),r,"回")));
-  unsubs.push(topScores(collection(db,"rank_react"),{weekly:per,asc:true},r=>rows($("rk-react"),r,"ms")));
-  const c=tList.find(x=>x.id===$("rk-song").value);
-  if(c)unsubs.push(topScores(collection(db,"rank_chart",c.id+"__"+$("rk-course").value,"scores"),{weekly:per},r=>rows($("rk-taiko"),r,"点")));else $("rk-taiko").textContent="まだ遊べる譜面がありません"}
-$("rp-all").onclick=()=>{per=false;loadAll()};$("rp-week").onclick=()=>{per=true;loadAll()};
+let per=false,scope="all",unsubs=[],tList=[];const mk=(c,t)=>{const e=document.createElement("span");e.className=c;e.textContent=t;return e};
+function rows(el,R,unit){el.innerHTML="";if(!R){el.textContent="読み込めませんでした";return}
+  if(!R.length){el.textContent=scope==="friend"?"フレンドの記録はまだありません（プロフィールでフレンドを増やそう）":per?"今週はまだ記録がありません":"まだ記録がありません";return}
+  R.forEach(({d,x},i)=>{i++;const li=document.createElement("li");li.className="r"+Math.min(i,4)+(PROF&&x.uid&&x.uid===PROF.uid?" me":"");
+    li.append(mk("rn",i<=3?["🥇","🥈","🥉"][i-1]:String(i)),mk("rname",x.name),mk("rsc",Number(x.score).toLocaleString("ja-JP")+unit),...(d&&d.ref?[delBtn(d.ref)]:[]));el.appendChild(li)})}
+function boards(){const a=[{b:"tap",ref:collection(db,"rank_tap"),asc:false,unit:"回",el:$("rk-tap")},{b:"react",ref:collection(db,"rank_react"),asc:true,unit:"ms",el:$("rk-react")}];
+  const c=tList.find(x=>x.id===$("rk-song").value);if(c){const cid=c.id+"__"+$("rk-course").value;a.push({b:"c_"+cid,ref:collection(db,"rank_chart",cid,"scores"),asc:false,unit:"点",el:$("rk-taiko")})}else $("rk-taiko").textContent="まだ遊べる譜面がありません";return a}
+function loadAll(){unsubs.forEach(u=>u());unsubs=[];$("rp-all").classList.toggle("on",!per);$("rp-week").classList.toggle("on",per);$("rs-all").classList.toggle("on",scope==="all");$("rs-fr").classList.toggle("on",scope==="friend");
+  for(const B of boards()){B.el.textContent="読み込み中…";
+    if(scope==="friend")friendBoard(B.b,{weekly:per,asc:B.asc}).then(L=>rows(B.el,L&&L.map(x=>({x,d:null})),B.unit)).catch(()=>rows(B.el,null,B.unit));
+    else if(per)weeklyBoard(B.b,{asc:B.asc}).then(L=>rows(B.el,L,B.unit)).catch(()=>rows(B.el,null,B.unit));
+    else unsubs.push(topScores(B.ref,{asc:B.asc},r=>rows(B.el,r,B.unit)))}}
+$("rp-all").onclick=()=>{per=false;loadAll()};$("rp-week").onclick=()=>{per=true;loadAll()};$("rs-all").onclick=()=>{scope="all";loadAll()};$("rs-fr").onclick=()=>{scope="friend";loadAll()};
 const ORDN=["かんたん","ふつう","むずかしい","おに","裏おに"];
 function fillCourse(){const c=tList.find(x=>x.id===$("rk-song").value),sel=$("rk-course");sel.innerHTML="";if(!c)return;c.courses.slice().sort((a,b)=>ORDN.indexOf(a.name)-ORDN.indexOf(b.name)).forEach(cs=>{const o=document.createElement("option");o.value=cs.ci;o.textContent=cs.name+" ★"+cs.level;sel.appendChild(o)})}
 $("rk-song").onchange=()=>{fillCourse();loadAll()};$("rk-course").onchange=loadAll;

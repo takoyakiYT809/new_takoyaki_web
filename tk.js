@@ -221,9 +221,37 @@ export async function awardTap(n){for(const [t,id,l] of [[30,"tap30","連打ナ�
 export async function awardReact(ms){for(const [t,id,l] of [[320,"re320","反応ふつう"],[250,"re250","反応の達人"],[200,"re200","神速の指"]])if(ms<=t)await award("title",id,l)}
 export const TITLE_CAT=[["tap30","連打ナイスプレイヤー","連打チャレンジで30回以上"],["tap50","連打ベテラン","連打チャレンジで50回以上"],["tap70","連打エース","連打チャレンジで70回以上"],["tap90","連打の伝説","連打チャレンジで90回以上"],
   ["re320","反応ふつう","反応速度チャレンジで320ms以下"],["re250","反応の達人","反応速度チャレンジで250ms以下"],["re200","神速の指","反応速度チャレンジで200ms以下"],["secret","隠しコマンド発見者","隠しコマンドを見つける"]];
-export const PLATE_CAT=[["shiny_secret","隠しコマンドの輝き","隠しコマンドを見つける"],["shiny_dfc","ドンダフルコンボの輝き","太鼓でドンダフルコンボを出す"]];
-export function weekId(){const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=t.getUTCFullYear();return y+"-W"+Math.ceil(((t-new Date(Date.UTC(y,0,1)))/864e5+1)/7)}
+export const PLATE_CAT=[["shiny_secret","隠しコマンドの輝き","隠しコマンドを見つける"],["shiny_dfc","ドンダフルコンボの輝き","太鼓でドンダフルコンボを出す"],["shiny_week1","週間1位の輝き","週間ランキングで1位になる"]];
+export function weekId(ms){const d=new Date((ms||Date.now())+9*36e5),t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=t.getUTCFullYear();return y+"-W"+String(Math.ceil(((t-new Date(Date.UTC(y,0,1)))/864e5+1)/7)).padStart(2,"0")}
 export async function submitScore(colRef,extra){const p=await myProfile();if(!p)throw{code:"no-profile"};await addDoc(colRef,{uid:p.uid,name:p.name,...extra,createdAt:serverTimestamp()})}
-export async function recordBest(board,score,asc){try{const p=await myProfile();if(!p)return;const ref=doc(db,"best",p.uid+"_"+board),s=await getDoc(ref),w=weekId(),better=(a,b)=>asc?a<b:a>b;let d={uid:p.uid,board,score,at:serverTimestamp(),week:w,wscore:score};
+export async function recordBest(board,score,asc){try{const p=await myProfile();if(!p)return;const better=(a,b)=>asc?a<b:a>b,w=weekId();
+  const ref=doc(db,"best",p.uid+"_"+board),s=await getDoc(ref);let d={uid:p.uid,board,score,at:serverTimestamp(),week:w,wscore:score};
   if(s.exists()){const o=s.data();d.score=better(score,o.score)?score:o.score;if(o.week===w&&!better(score,o.wscore))d.wscore=o.wscore}
-  await setDoc(ref,d)}catch(e){console.warn("best",e.code)}}
+  await setDoc(ref,d);
+  const wr=doc(db,"bestw",p.uid+"_"+board+"_"+w),ws=await getDoc(wr);let w2=score;if(ws.exists()&&!better(score,ws.data().wscore))w2=ws.data().wscore;
+  await setDoc(wr,{uid:p.uid,board,week:w,wscore:w2,at:serverTimestamp()})}catch(e){console.warn("best",e.code)}}
+
+/* ================= gacha pulls, weekly boards, friend boards, weekly titles ================= */
+const _pl=new Set();
+export async function recordPull(id){try{const p=await myProfile();if(!p||_pl.has(id))return;_pl.add(id);const ref=doc(db,"users",p.uid,"pulled",id);if(!(await getDoc(ref)).exists())await setDoc(ref,{at:serverTimestamp()})}catch(e){console.warn("pull",e.code)}}
+export async function syncPulled(ids){try{const p=await myProfile();if(!p||!ids||!ids.length)return;const have=new Set((await getDocs(collection(db,"users",p.uid,"pulled"))).docs.map(d=>d.id)),miss=ids.filter(i=>/^[A-Za-z0-9_-]{11}$/.test(i)&&!have.has(i));
+  for(let i=0;i<miss.length;i+=400){const b=writeBatch(db);miss.slice(i,i+400).forEach(v=>b.set(doc(db,"users",p.uid,"pulled",v),{at:serverTimestamp()}));await b.commit()}}catch(e){console.warn("sync",e.code)}}
+export async function myPulled(uid){try{const u=uid||(await myProfile()||{}).uid;if(!u)return new Set();return new Set((await getDocs(collection(db,"users",u,"pulled"))).docs.map(d=>d.id))}catch(e){return new Set()}}
+export async function weeklyBoard(board,o){o=o||{};const n=o.n||20,w=weekId();
+  const s=await getDocs(query(collection(db,"bestw"),where("board","==",board),where("week","==",w)));
+  const L=s.docs.map(d=>({d,x:{uid:d.data().uid,score:d.data().wscore}}));L.sort((a,b)=>o.asc?a.x.score-b.x.score:b.x.score-a.x.score);const top=L.slice(0,n);
+  await Promise.all(top.map(async r=>{const p=await getProfile(r.x.uid);r.x.name=p?p.name:"？"}));return top}
+export async function friendBoard(board,o){o=o||{};const p=await myProfile();if(!p)return null;const w=weekId();
+  const fs=await getDocs(collection(db,"users",p.uid,"friends")),ids=[p.uid,...fs.docs.map(d=>d.id)];
+  const rows=(await Promise.all(ids.map(async uid=>{try{const s=await getDoc(doc(db,o.weekly?"bestw":"best",o.weekly?uid+"_"+board+"_"+w:uid+"_"+board));if(!s.exists())return null;const x=s.data();return{uid,score:o.weekly?x.wscore:x.score}}catch(e){return null}}))).filter(Boolean);
+  rows.sort((a,b)=>o.asc?a.score-b.score:b.score-a.score);await Promise.all(rows.map(async r=>{const q=await getProfile(r.uid);r.name=q?q.name:"？"}));return rows.slice(0,20)}
+export async function checkWeeklyTitles(){try{const p=await myProfile();if(!p)return;const cur=weekId();
+  const mine=await getDocs(query(collection(db,"bestw"),where("uid","==",p.uid)));
+  for(const d of mine.docs){const x=d.data();if(!(x.week<cur))continue;const key="wkc_"+d.id;if(localStorage.getItem(key))continue;
+    const all=await getDocs(query(collection(db,"bestw"),where("board","==",x.board),where("week","==",x.week)));
+    const asc=x.board==="react";let rank=1;all.forEach(o=>{const y=o.data();if(y.uid!==p.uid&&(asc?y.wscore<x.wscore:y.wscore>x.wscore))rank++});
+    const tier=rank<=5?"r"+rank:rank<=10?"r10":rank<=100?"r100":null;
+    if(tier){const tl=rank<=5?"週間"+rank+"位":rank<=10?"週間6〜10位":"週間11〜100位";let bn=x.board==="tap"?"連打チャレンジ":x.board==="react"?"反応速度チャレンジ":"";
+      if(!bn&&x.board.startsWith("c_")){const [cid,ci]=x.board.slice(2).split("__");try{const c=(await getDoc(doc(db,"charts",cid))).data();bn=c?"「"+c.title+"」"+((c.courses||[]).find(z=>String(z.ci)===ci)||{name:""}).name:"太鼓"}catch(e){bn="太鼓"}}
+      await award("title","wk_"+x.board+"_"+tier,tl+"｜"+bn);if(rank===1)await award("plate","shiny_week1","週間1位の輝き")}
+    localStorage.setItem(key,"1")}}catch(e){console.warn("weekly",e.code)}}
