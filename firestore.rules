@@ -10,13 +10,21 @@ service cloud.firestore {
     }
     function signedIn() { return request.auth != null; }
     function myName() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name; }
+    function titleOk(t) {
+      return t in ['連打ナイスプレイヤー','連打ベテラン','連打エース','連打の伝説','反応ふつう','反応の達人','神速の指','隠しコマンド発見者']
+        || t.matches('「.{1,40}」.{1,12} (クリア|フルコンボ|ドンダフルコンボ)')
+        || t.matches('週間(1位|2位|3位|4位|5位|6〜10位|11〜100位)｜.{1,60}');
+    }
     function userOk(d) {
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 12
         && d.nameSet is bool
         && (!('icon' in d) || (d.icon is string && d.icon.size() < 40000))
         && (!('orient' in d) || d.orient in ['h', 'v'])
-        && (!('plate' in d) || (d.plate is string && d.plate.size() < 60))
-        && (!('title' in d) || (d.title is string && d.title.size() < 80));
+        && (!('plate' in d) || (d.plate is string && d.plate.size() < 60 && ((!d.plate.matches('admin_.*') && d.plate != 'img') || isAdmin())))
+        && (!('title' in d) || (d.title is string && d.title.size() < 80 && (d.title == '' || titleOk(d.title))))
+        && (!('plateImg' in d) || isAdmin())
+        && (!('deco' in d) || d.deco == '' || isAdmin())
+        && (!('isAdm' in d) || isAdmin());
     }
 
     match /admin/{d}   { allow read: if isAdmin(); }
@@ -43,13 +51,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(["name","nameSet","nameChangedAt","icon","orient","plate","title","createdAt"])
+        && request.resource.data.keys().hasOnly(["name","nameSet","nameChangedAt","icon","orient","plate","title","createdAt","plateImg","deco","isAdm"])
         && userOk(request.resource.data)
         && request.resource.data.nameSet == false
         && request.resource.data.createdAt == request.time
         && request.resource.data.nameChangedAt == request.time;
       allow update: if isAdmin() || (request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(["name","nameSet","nameChangedAt","icon","orient","plate","title","createdAt"])
+        && request.resource.data.keys().hasOnly(["name","nameSet","nameChangedAt","icon","orient","plate","title","createdAt","plateImg","deco","isAdm"])
         && userOk(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && ((request.resource.data.name == resource.data.name
@@ -68,8 +76,10 @@ service cloud.firestore {
         allow read: if signedIn();
         allow create: if request.auth.uid == uid
           && request.resource.data.keys().hasOnly(["kind","label","at"])
-          && request.resource.data.kind in ['title', 'plate'];
-        allow update, delete: if request.auth.uid == uid || isAdmin();
+          && ((request.resource.data.kind == 'title' && titleOk(request.resource.data.label))
+              || (request.resource.data.kind == 'plate' && request.resource.data.label in ['隠しコマンドの輝き','ドンダフルコンボの輝き','週間1位の輝き']));
+        allow update: if false;
+        allow delete: if isAdmin();
       }
       match /pulled/{vid} {
         allow read: if signedIn();
@@ -121,6 +131,35 @@ service cloud.firestore {
         && id == request.auth.uid + '_' + request.resource.data.board + '_' + request.resource.data.week
         && request.resource.data.wscore is number;
       allow delete: if isAdmin();
+    }
+
+    // ---- friends: presence and real-time versus ----
+    match /presence/{uid} {
+      allow read: if signedIn();
+      allow create, update: if request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["at"]) && request.resource.data.at == request.time;
+    }
+    function inMatch(m) { return request.auth.uid == m.p1 || request.auth.uid == m.p2; }
+    match /matches/{mid} {
+      allow read: if signedIn() && inMatch(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.p1 == request.auth.uid
+        && request.resource.data.p2 is string && request.resource.data.p2 != request.auth.uid
+        && request.resource.data.keys().hasOnly(["p1","p2","state","picks","final","roulette","from","ready","rematch","round","createdAt"])
+        && request.resource.data.state == "invited"
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.p2));
+      allow update: if signedIn() && inMatch(resource.data)
+        && request.resource.data.p1 == resource.data.p1 && request.resource.data.p2 == resource.data.p2;
+      allow delete: if signedIn() && inMatch(resource.data);
+      match /ev/{d} {
+        allow read: if signedIn() && inMatch(get(/databases/$(database)/documents/matches/$(mid)).data);
+        allow create: if signedIn() && request.resource.data.u == request.auth.uid
+          && inMatch(get(/databases/$(database)/documents/matches/$(mid)).data);
+      }
+      match /res/{uid} {
+        allow read: if signedIn() && inMatch(get(/databases/$(database)/documents/matches/$(mid)).data);
+        allow create, update: if request.auth.uid == uid && inMatch(get(/databases/$(database)/documents/matches/$(mid)).data);
+      }
     }
 
     // ---- rankings (names come from the player profile) ----
