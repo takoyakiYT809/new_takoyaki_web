@@ -139,15 +139,25 @@ service cloud.firestore {
       allow create, update: if request.auth.uid == uid
         && request.resource.data.keys().hasOnly(["at"]) && request.resource.data.at == request.time;
     }
+    match /queue/{uid} {
+      allow read: if signedIn();
+      allow create: if request.auth.uid == uid && request.resource.data.keys().hasOnly(["since","at"]);
+      allow update: if request.auth.uid == uid && request.resource.data.keys().hasOnly(["since","at"])
+        && request.resource.data.since == resource.data.since;
+      allow delete: if request.auth.uid == uid || isAdmin();
+    }
     function inMatch(m) { return request.auth.uid == m.p1 || request.auth.uid == m.p2; }
     match /matches/{mid} {
       allow read: if signedIn() && inMatch(resource.data);
       allow create: if signedIn()
         && request.resource.data.p1 == request.auth.uid
         && request.resource.data.p2 is string && request.resource.data.p2 != request.auth.uid
-        && request.resource.data.keys().hasOnly(["p1","p2","state","picks","final","roulette","from","ready","rematch","round","createdAt"])
-        && request.resource.data.state == "invited"
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.p2));
+        && request.resource.data.keys().hasOnly(["p1","p2","state","picks","final","roulette","from","ready","rematch","round","createdAt","mode"])
+        && ((request.resource.data.state == "invited"
+              && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.p2)))
+            || (request.resource.data.state == "select" && request.resource.data.mode == "random"
+              && exists(/databases/$(database)/documents/queue/$(request.auth.uid))
+              && exists(/databases/$(database)/documents/queue/$(request.resource.data.p2))));
       allow update: if signedIn() && inMatch(resource.data)
         && request.resource.data.p1 == resource.data.p1 && request.resource.data.p2 == resource.data.p2;
       allow delete: if signedIn() && inMatch(resource.data);
